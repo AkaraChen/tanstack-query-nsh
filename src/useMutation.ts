@@ -6,7 +6,11 @@ import {
 } from "@tanstack/query-core";
 import { cleanup, effect, signal, untracked } from "nsh";
 import type { Accessor, Signal } from "nsh";
-import type { DefaultError, QueryClient } from "@tanstack/query-core";
+import type {
+  DefaultError,
+  Override,
+  QueryClient,
+} from "@tanstack/query-core";
 import { useQueryClientResolver } from "./QueryClientProvider";
 import { createReactiveResult } from "./reactiveResult";
 import type {
@@ -39,11 +43,24 @@ export function useMutation<
     observer.mutate(args[0] as TVariables, args[1]).catch(noop);
   };
 
+  type RawMutationResult = Override<
+    ReturnType<
+      MutationObserver<TData, TError, TVariables, TOnMutateResult>["getCurrentResult"]
+    >,
+    {
+      mutate: UseMutateFunction<TData, TError, TVariables, TOnMutateResult>;
+    }
+  > & {
+    mutateAsync: ReturnType<
+      MutationObserver<TData, TError, TVariables, TOnMutateResult>["getCurrentResult"]
+    >["mutate"];
+  };
+
   const formatResult = (
     res: ReturnType<
       MutationObserver<TData, TError, TVariables, TOnMutateResult>["getCurrentResult"]
     >,
-  ): UseMutationResult<TData, TError, TVariables, TOnMutateResult> => ({
+  ): RawMutationResult => ({
     ...res,
     mutate,
     mutateAsync: res.mutate,
@@ -51,6 +68,7 @@ export function useMutation<
 
   let currentResult = formatResult(observer.getCurrentResult());
   const controller = createReactiveResult<
+    RawMutationResult,
     UseMutationResult<TData, TError, TVariables, TOnMutateResult>
   >(() => currentResult);
 
@@ -106,5 +124,5 @@ export function useMutation<
     unsub?.();
   });
 
-  return controller.proxy;
+  return controller.result;
 }

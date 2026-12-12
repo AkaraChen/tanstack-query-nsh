@@ -6,7 +6,7 @@ import {
   mount,
   signal,
 } from "nsh";
-import type { Accessor, Signal } from "nsh";
+import type { Signal } from "nsh";
 import {
   IsRestoringProvider,
   QueryClient,
@@ -69,17 +69,17 @@ function Probe(props: {
     <View>
       <Text>
         {props.label}:
-        {query.isPending
+        {query.isPending()
           ? "pending"
-          : query.isError
-            ? `error:${query.error.message}`
-            : `val:${query.data}`}
+          : query.isError()
+            ? `error:${query.error()!.message}`
+            : `val:${query()}`}
       </Text>
       <Text>
-        {props.label}Placeholder:{String(query.isPlaceholderData)}
+        {props.label}Placeholder:{String(query.isPlaceholderData())}
       </Text>
       <Text>
-        {props.label}Fetching:{String(query.isFetching)}
+        {props.label}Fetching:{String(query.isFetching())}
       </Text>
       <Text>hasClient:{String(Boolean(client))}</Text>
     </View>
@@ -101,7 +101,7 @@ function ThrowProbe(props: {
     throwOnError: true,
   }));
 
-  return <Text>throwQuery:{q.isSuccess ? q.data : "loading"}</Text>;
+  return <Text>throwQuery:{q() ?? "loading"}</Text>;
 }
 
 function MutationThrowProbe() {
@@ -184,7 +184,7 @@ function InnerFixture(props: {
       }),
     ),
     combine: (results) => ({
-      text: results.map((r) => r.data ?? "?").join("+"),
+      text: results.map((r) => r() ?? "?").join("+"),
     }),
   }));
 
@@ -212,11 +212,12 @@ function InnerFixture(props: {
     select: (m) => m.state.variables as string,
   }));
 
-  const infLabel = computed(() =>
-    infQuery.isSuccess
-      ? infQuery.data.pages.map((p) => p.items.join(",")).join("|")
-      : "inf-loading",
-  );
+  const infLabel = computed(() => {
+    const pagesData = infQuery();
+    return pagesData
+      ? pagesData.pages.map((p) => p.items.join(",")).join("|")
+      : "inf-loading";
+  });
 
   return (
     <View>
@@ -228,24 +229,24 @@ function InnerFixture(props: {
       <Text>itemFetches:{queryFetches()}</Text>
 
       <Text>inf:{infLabel()}</Text>
-      <Text>infHasNext:{String(Boolean(infQuery.hasNextPage))}</Text>
+      <Text>infHasNext:{String(Boolean(infQuery.hasNextPage()))}</Text>
       <Text>infFetches:{String(infiniteFetches())}</Text>
-      <Text>inf2Ok:{String(infQuery2.isSuccess)}</Text>
-      <Text>multi:{multiQueries.map((q) => q.data ?? "?").join("+")}</Text>
-      <Text>combined:{combinedQueries.text}</Text>
+      <Text>inf2Ok:{String(infQuery2.isSuccess())}</Text>
+      <Text>multi:{multiQueries().map((q) => q() ?? "?").join("+")}</Text>
+      <Text>combined:{combinedQueries().text}</Text>
       <Text>isFetchingCount:{isFetchingAll()}</Text>
       <Text>isMutatingCount:{isMutatingAll()}</Text>
       <Text>pendingVars:{pendingSaveVars().join(",") || "none"}</Text>
       <Text>optimistic:{optimisticItem()}</Text>
       <Text>
         mutState:
-        {saveMutation.isIdle
+        {saveMutation.isIdle()
           ? "idle"
-          : saveMutation.isPending
+          : saveMutation.isPending()
             ? "pending"
-            : saveMutation.isError
-              ? `error:${saveMutation.error.message}`
-              : `ok:${saveMutation.data}`}
+            : saveMutation.isError()
+              ? `error:${saveMutation.error()!.message}`
+              : `ok:${saveMutation()}`}
       </Text>
 
       <If when={showRestoredProbe()}>

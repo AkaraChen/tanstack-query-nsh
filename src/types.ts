@@ -1,19 +1,27 @@
 import type {
   DefaultError,
-  DefinedInfiniteQueryObserverResult,
-  DefinedQueryObserverResult,
+  InfiniteQueryObserverBaseResult,
   InfiniteQueryObserverOptions,
-  InfiniteQueryObserverResult,
   MutateFunction,
+  MutationObserverBaseResult,
   MutationObserverOptions,
-  MutationObserverResult,
   OmitKeyof,
   Override,
   QueryKey,
+  QueryObserverBaseResult,
   QueryObserverOptions,
-  QueryObserverResult,
 } from "@tanstack/query-core";
 import type { Accessor } from "nsh";
+
+/**
+ * Maps every non-function observer result property to an `nsh` `Accessor<T>` while
+ * keeping imperative methods (`refetch`, `fetchNextPage`, `mutate`, ...) callable directly.
+ */
+export type ReactiveResultFields<TRaw> = {
+  readonly [K in keyof TRaw]: TRaw[K] extends (...args: any[]) => any
+    ? TRaw[K]
+    : Accessor<TRaw[K]>;
+};
 
 export interface UseBaseQueryOptions<
   TQueryFnData = unknown,
@@ -52,7 +60,8 @@ export type UseQueryOptions<
 export type UseBaseQueryResult<
   TData = unknown,
   TError = DefaultError,
-> = QueryObserverResult<TData, TError>;
+> = Accessor<TData | undefined> &
+  ReactiveResultFields<QueryObserverBaseResult<TData, TError>>;
 
 export type UseQueryResult<
   TData = unknown,
@@ -62,7 +71,10 @@ export type UseQueryResult<
 export type DefinedUseBaseQueryResult<
   TData = unknown,
   TError = DefaultError,
-> = DefinedQueryObserverResult<TData, TError>;
+> = Accessor<TData> &
+  ReactiveResultFields<
+    Override<QueryObserverBaseResult<TData, TError>, { data: TData }>
+  >;
 
 export type DefinedUseQueryResult<
   TData = unknown,
@@ -101,12 +113,16 @@ export type UseInfiniteQueryOptions<
 export type UseInfiniteQueryResult<
   TData = unknown,
   TError = DefaultError,
-> = InfiniteQueryObserverResult<TData, TError>;
+> = Accessor<TData | undefined> &
+  ReactiveResultFields<InfiniteQueryObserverBaseResult<TData, TError>>;
 
 export type DefinedUseInfiniteQueryResult<
   TData = unknown,
   TError = DefaultError,
-> = DefinedInfiniteQueryObserverResult<TData, TError>;
+> = Accessor<TData> &
+  ReactiveResultFields<
+    Override<InfiniteQueryObserverBaseResult<TData, TError>, { data: TData }>
+  >;
 
 export interface MutationOptions<
   TData = unknown,
@@ -148,17 +164,20 @@ export type UseBaseMutationResult<
   TError = DefaultError,
   TVariables = unknown,
   TOnMutateResult = unknown,
-> = Override<
-  MutationObserverResult<TData, TError, TVariables, TOnMutateResult>,
-  { mutate: UseMutateFunction<TData, TError, TVariables, TOnMutateResult> }
-> & {
-  mutateAsync: UseMutateAsyncFunction<
-    TData,
-    TError,
-    TVariables,
-    TOnMutateResult
+> = Accessor<TData | undefined> &
+  ReactiveResultFields<
+    Override<
+      MutationObserverBaseResult<TData, TError, TVariables, TOnMutateResult>,
+      { mutate: UseMutateFunction<TData, TError, TVariables, TOnMutateResult> }
+    > & {
+      mutateAsync: UseMutateAsyncFunction<
+        TData,
+        TError,
+        TVariables,
+        TOnMutateResult
+      >;
+    }
   >;
-};
 
 export type UseMutationResult<
   TData = unknown,

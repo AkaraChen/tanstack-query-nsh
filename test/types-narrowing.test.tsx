@@ -1,3 +1,5 @@
+import { Text, View } from "nsh";
+import { expect, test } from "nsh/test";
 import {
   QueryClient,
   infiniteQueryOptions,
@@ -14,7 +16,6 @@ import type {
   UseQueryOptions,
   UseQueryResult,
 } from "../src/index";
-import { expect, test } from "nsh/test";
 
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B
   ? 1
@@ -34,7 +35,7 @@ interface CustomError {
   message: string;
 }
 
-test("TypeScript discriminated-union narrowing, DataTag inference, and heterogeneous useQueries", () => {
+test("TypeScript Option B inference, <If> NonNullable narrowing, DataTag, and heterogeneous useQueries", () => {
   const client = new QueryClient();
 
   const postOpts = queryOptions({
@@ -53,7 +54,7 @@ test("TypeScript discriminated-union narrowing, DataTag inference, and heterogen
   // @ts-expect-error setQueryData rejects mismatched payload types via DataTag
   client.setQueryData(postOpts.queryKey, { id: "wrong" });
 
-  function typecheckScopes() {
+  function TypecheckComponent() {
     const q = useQuery<Post, CustomError>(
       () => ({
         queryKey: ["post-typed"],
@@ -62,21 +63,19 @@ test("TypeScript discriminated-union narrowing, DataTag inference, and heterogen
       () => client,
     );
 
-    assertType<Equal<typeof q.data, Post | undefined>>();
-
-    if (q.isSuccess) {
-      assertType<Equal<typeof q.data, Post>>();
-      assertType<Equal<typeof q.error, null>>();
-    }
-    if (q.isError) {
-      assertType<Equal<typeof q.error, CustomError>>();
-    }
-    if (q.isPending) {
-      assertType<Equal<typeof q.data, undefined>>();
-    }
+    const rawDirect = q();
+    const rawAlias = q.data();
+    assertType<Equal<typeof rawDirect, Post | undefined>>();
+    assertType<Equal<typeof rawAlias, Post | undefined>>();
+    // @ts-expect-error unguarded q() is Post | undefined, not Post
+    const bad: Post = q();
+    void bad;
 
     const dq = useQuery(() => definedPostOpts, () => client);
-    assertType<Equal<typeof dq.data, Post>>();
+    const dqVal = dq();
+    const dqAlias = dq.data();
+    assertType<Equal<typeof dqVal, Post>>();
+    assertType<Equal<typeof dqAlias, Post>>();
 
     function wrap<T>(opts: UseQueryOptions<T>): UseQueryResult<T> {
       return useQuery(opts, () => client);
@@ -100,14 +99,13 @@ test("TypeScript discriminated-union narrowing, DataTag inference, and heterogen
     >();
 
     const inf = useInfiniteQuery(() => infOpts, () => client);
-    if (inf.isSuccess) {
-      assertType<
-        Equal<
-          typeof inf.data,
-          InfiniteData<{ items: string[]; next?: number }, unknown>
-        >
-      >();
-    }
+    const infVal = inf();
+    assertType<
+      Equal<
+        typeof infVal,
+        InfiniteData<{ items: string[]; next?: number }, unknown> | undefined
+      >
+    >();
 
     const definedInf = useInfiniteQuery(
       () => ({
@@ -119,8 +117,9 @@ test("TypeScript discriminated-union narrowing, DataTag inference, and heterogen
       }),
       () => client,
     );
+    const definedInfVal = definedInf();
     assertType<
-      Equal<typeof definedInf.data, InfiniteData<{ items: string[] }, unknown>>
+      Equal<typeof definedInfVal, InfiniteData<{ items: string[] }, unknown>>
     >();
 
     const mutOpts = mutationOptions({
@@ -130,28 +129,26 @@ test("TypeScript discriminated-union narrowing, DataTag inference, and heterogen
       }),
     });
     const mut = useMutation(() => mutOpts, () => client);
-    if (mut.isSuccess) {
-      assertType<Equal<typeof mut.data, { ok: boolean }>>();
-      assertType<Equal<typeof mut.variables, { name: string }>>();
-    }
-    if (mut.isIdle) {
-      assertType<Equal<typeof mut.data, undefined>>();
-    }
+    const mutVal = mut();
+    const mutVars = mut.variables();
+    assertType<Equal<typeof mutVal, { ok: boolean } | undefined>>();
+    assertType<Equal<typeof mutVars, { name: string } | undefined>>();
 
     const countOpts = queryOptions({
       queryKey: ["count"] as const,
       queryFn: async (): Promise<number> => 42,
     });
-    const [qPost, qCount] = useQueries(
+    const pair = useQueries(
       () => ({
         queries: [postOpts, countOpts] as const,
       }),
       () => client,
     );
-    if (qPost.isSuccess && qCount.isSuccess) {
-      assertType<Equal<typeof qPost.data, Post>>();
-      assertType<Equal<typeof qCount.data, number>>();
-    }
+    const [qPost, qCount] = pair();
+    const pVal = qPost();
+    const cVal = qCount();
+    assertType<Equal<typeof pVal, Post | undefined>>();
+    assertType<Equal<typeof cVal, number | undefined>>();
 
     const mutStates = useMutationState(
       () => ({
@@ -160,9 +157,40 @@ test("TypeScript discriminated-union narrowing, DataTag inference, and heterogen
       () => client,
     );
     expect(Array.isArray(mutStates())).toBe(true);
+
+    return (
+      <View>
+        <If when={q()} else={<Text>Loading</Text>}>
+          {(data) => {
+            const resolved = data();
+            assertType<Equal<typeof resolved, Post>>();
+            return <Text>{resolved.title}</Text>;
+          }}
+        </If>
+        <If when={inf()}>
+          {(pages) => {
+            const p = pages();
+            assertType<
+              Equal<
+                typeof p,
+                InfiniteData<{ items: string[]; next?: number }, unknown>
+              >
+            >();
+            return <Text>{String(p.pages.length)}</Text>;
+          }}
+        </If>
+        <If when={mut()}>
+          {(res) => {
+            const r = res();
+            assertType<Equal<typeof r, { ok: boolean }>>();
+            return <Text>{String(r.ok)}</Text>;
+          }}
+        </If>
+      </View>
+    );
   }
 
-  void typecheckScopes;
+  void TypecheckComponent;
   expect(typeof postOpts.queryFn).toBe("function");
   client.clear();
 });

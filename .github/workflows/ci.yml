@@ -39,13 +39,31 @@ jobs:
       - name: Build package
         run: bun run build
 
-      - name: Verify clean emitted declarations (Linux)
+      - name: Verify zero Proxy and README guard (Linux)
         if: matrix.os == 'ubuntu-latest'
         run: |
           if grep -rnE 'nsh-peer|\.nsh' dist/; then
             echo "::error::Emitted declarations leaked internal peer shim path."
             exit 1
           fi
+          if grep -rnE '\bProxy\b' src/; then
+            echo "::error::Proxy must not be used in Option B source."
+            exit 1
+          fi
+          bun -e '
+            import { readFileSync } from "node:fs";
+            const md = readFileSync("README.md", "utf8");
+            if (/is(Pending|Loading|Error)\)\s*return|isSuccess\)\s*\{/.test(md)) {
+              throw new Error("README contains unsupported React early-return / isSuccess narrowing branch.");
+            }
+            const blocks = [...md.matchAll(/```tsx[\s\S]*?```/g)].map((m) => m[0]);
+            for (const b of blocks) {
+              if (/<(Suspense|Switch|Match|Show)\b/.test(b)) {
+                throw new Error("README tsx block uses non-nsh component: " + b.slice(0, 80));
+              }
+            }
+            console.log("Verified", blocks.length, "README tsx code blocks cleanly.");
+          '
 
       - name: Typecheck (nsh check + tsc)
         run: bun run typecheck

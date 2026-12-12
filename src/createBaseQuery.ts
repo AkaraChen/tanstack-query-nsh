@@ -11,11 +11,11 @@ import type {
 import { useQueryClientResolver } from "./QueryClientProvider";
 import { useIsRestoring } from "./isRestoring";
 import { createReactiveResult } from "./reactiveResult";
-import type { UseBaseQueryOptions } from "./types";
+import type { UseBaseQueryOptions, UseBaseQueryResult } from "./types";
 
 /**
  * Creates a shared `@tanstack/query-core` observer subscription powering `useQuery`
- * and `useInfiniteQuery`, normalizing `defaultQueryOptions` and `<ErrorBoundary>` errors.
+ * and `useInfiniteQuery`, returning a callable `Accessor` with bound lazy property signals.
  */
 export function createBaseQuery<
   TQueryFnData,
@@ -29,7 +29,7 @@ export function createBaseQuery<
   >,
   Observer: typeof QueryObserver,
   queryClient?: Accessor<QueryClient>,
-): QueryObserverResult<TData, TError> {
+): UseBaseQueryResult<TData, TError> {
   const resolveClient = useQueryClientResolver(queryClient);
   const isRestoring = useIsRestoring();
 
@@ -57,12 +57,13 @@ export function createBaseQuery<
   );
 
   let latestResult = observer.getOptimisticResult(initialDefaulted);
-  const controller = createReactiveResult<QueryObserverResult<TData, TError>>(
+  const controller = createReactiveResult<
+    QueryObserverResult<TData, TError>,
+    UseBaseQueryResult<TData, TError>
+  >(
     () => observer.getCurrentResult() ?? latestResult,
     (prop) => {
-      if (typeof prop === "string") {
-        observer.trackProp(prop as keyof QueryObserverResult);
-      }
+      observer.trackProp(prop as keyof QueryObserverResult);
     },
   );
 
@@ -120,9 +121,7 @@ export function createBaseQuery<
         activeClient = nextClient;
         observer = new Observer(nextClient, resolved);
         controller.bindTracker((prop) => {
-          if (typeof prop === "string") {
-            observer.trackProp(prop as keyof QueryObserverResult);
-          }
+          observer.trackProp(prop as keyof QueryObserverResult);
         });
         syncResult = observer.getOptimisticResult(resolved);
         if (!restoring) subscribe();
@@ -150,5 +149,5 @@ export function createBaseQuery<
     observer.destroy();
   });
 
-  return controller.proxy;
+  return controller.result;
 }

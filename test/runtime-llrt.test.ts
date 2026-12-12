@@ -87,8 +87,8 @@ test("focusManager and onlineManager bridge nsh lifecycle and drive refetch/paus
 
   try {
     await sleep(20);
-    expect(query.isSuccess).toBe(true);
-    expect(query.data).toBe("v1");
+    expect(query.isSuccess()).toBe(true);
+    expect(query()).toBe("v1");
     expect(fetches).toBe(1);
 
     // Focus blur -> focus triggers refetchOnWindowFocus on stale query.
@@ -98,7 +98,7 @@ test("focusManager and onlineManager bridge nsh lifecycle and drive refetch/paus
     expect(focusManager.isFocused()).toBe(true);
     await sleep(20);
     expect(fetches).toBe(2);
-    expect(query.data).toBe("v2");
+    expect(query()).toBe("v2");
 
     // Offline pauses fetches; online reconnect resumes and refetches stale query.
     onlineManager.setOnline(false);

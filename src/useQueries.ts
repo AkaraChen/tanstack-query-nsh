@@ -1,10 +1,13 @@
-import { QueriesObserver, notifyManager } from "@tanstack/query-core";
+import {
+  QueriesObserver,
+  notifyManager,
+  replaceEqualDeep,
+} from "@tanstack/query-core";
 import { cleanup, effect, signal, untracked } from "nsh";
-import type { Accessor } from "nsh";
+import type { Accessor, Signal } from "nsh";
 import type {
   DefaultError,
   OmitKeyof,
-  QueriesObserverOptions,
   QueriesPlaceholderDataFunction,
   QueryClient,
   QueryFunction,
@@ -15,7 +18,7 @@ import type {
 } from "@tanstack/query-core";
 import { useQueryClientResolver } from "./QueryClientProvider";
 import { useIsRestoring } from "./isRestoring";
-import { createReactiveResult } from "./reactiveResult";
+import { createCallableFacade, createReactiveResult } from "./reactiveResult";
 import type { ReactiveResultController } from "./reactiveResult";
 import type { QueryOptions, UseQueryResult } from "./types";
 
@@ -160,7 +163,7 @@ export function useQueries<
     combine?: (result: QueriesResults<T>) => TCombinedResult;
   }>,
   queryClient?: Accessor<QueryClient>,
-): TCombinedResult {
+): Accessor<TCombinedResult> {
   const resolveClient = useQueryClientResolver(queryClient);
   const isRestoring = useIsRestoring();
 
@@ -179,104 +182,130 @@ export function useQueries<
     initialInput.queries,
     untracked(isRestoring),
   );
-  let observer = new QueriesObserver(
-    activeClient,
+  let observer = new QueriesObserver(activeClient, lastDefaulted);
+  let latestRaw: readonly QueryObserverResult[] = observer.getOptimisticResult(
     lastDefaulted,
-    lastCombine
-      ? ({ combine: lastCombine } as QueriesObserverOptions<TCombinedResult>)
-      : undefined,
-  );
+    undefined,
+  )[0];
 
-  const [initialRaw, initialCombineFn] = observer.getOptimisticResult(
-    lastDefaulted,
-    lastCombine as any,
-  );
-  let latestRaw: readonly QueryObserverResult[] = initialRaw;
-  let latestCombined: any = lastCombine ? initialCombineFn() : initialRaw;
+  const slotControllers: ReactiveResultController<
+    QueryObserverResult,
+    UseQueryResult
+  >[] = [];
+  const backingSlots: UseQueryResult[] = [];
+  const combineTrackedProps: Set<string>[] = [];
+  const combineFacades: UseQueryResult[] = [];
 
-  const slotControllers: ReactiveResultController<QueryObserverResult>[] = [];
-  const backingSlots: any[] = [];
-
-  const isCombineObject =
-    typeof latestCombined === "object" &&
-    latestCombined !== null &&
-    !Array.isArray(latestCombined);
-
-  const slotsVersion = isCombineObject ? undefined : signal(0);
-
-  const bindSlotTracker = (index: number) => (prop: PropertyKey) => {
-    if (typeof prop === "string") {
-      observer.getObservers()[index]?.trackProp(prop as keyof QueryObserverResult);
-    }
+  const bindSlotTracker = (index: number) => (prop: string) => {
+    observer.getObservers()[index]?.trackProp(prop as keyof QueryObserverResult);
   };
 
-  const syncBackingArray = (items: readonly unknown[]) => {
-    backingSlots.length = items.length;
-    for (let i = 0; i < items.length; i += 1) {
-      backingSlots[i] = items[i];
+  const getCombineFacade = (index: number, sample: QueryObserverResult): UseQueryResult => {
+    let facade = combineFacades[index];
+    let tracked = combineTrackedProps[index];
+    if (!tracked) {
+      tracked = new Set();
+      combineTrackedProps[index] = tracked;
     }
+    if (!facade) {
+      facade = createCallableFacade<QueryObserverResult, UseQueryResult>(
+        sample,
+        () => latestRaw[index]!,
+        (prop) => {
+          tracked.add(prop);
+          bindSlotTracker(index)(prop);
+          return Reflect.get(latestRaw[index]!, prop);
+        },
+      );
+      combineFacades[index] = facade;
+    }
+    return facade;
   };
 
-  const syncSlots = (nextRaw: readonly QueryObserverResult[], rebindTrackers = false) => {
+  const syncCombineFacades = (
+    nextRaw: readonly QueryObserverResult[],
+    rebind = false,
+  ) => {
+    latestRaw = nextRaw;
+    const observers = observer.getObservers();
+    const list: UseQueryResult[] = [];
+    for (let i = 0; i < nextRaw.length; i += 1) {
+      const facade = getCombineFacade(i, nextRaw[i]!);
+      if (rebind) {
+        for (const prop of combineTrackedProps[i]!) {
+          observers[i]?.trackProp(prop as keyof QueryObserverResult);
+        }
+      }
+      list.push(facade);
+    }
+    if (nextRaw.length < combineFacades.length) {
+      combineFacades.length = nextRaw.length;
+      combineTrackedProps.length = nextRaw.length;
+    }
+    return list;
+  };
+
+  const syncSlots = (nextRaw: readonly QueryObserverResult[], rebind = false) => {
     latestRaw = nextRaw;
     const prevLen = backingSlots.length;
     const nextLen = nextRaw.length;
     for (let i = 0; i < nextLen; i += 1) {
       let controller = slotControllers[i];
       if (!controller) {
-        controller = createReactiveResult<QueryObserverResult>(
+        controller = createReactiveResult<QueryObserverResult, UseQueryResult>(
           () => latestRaw[i]!,
           bindSlotTracker(i),
         );
         slotControllers[i] = controller;
-      } else if (rebindTrackers) {
+      } else if (rebind) {
         controller.bindTracker(bindSlotTracker(i));
       }
       controller.update(nextRaw[i]!);
-      backingSlots[i] = controller.proxy;
+      backingSlots[i] = controller.result;
     }
     if (nextLen < slotControllers.length) slotControllers.length = nextLen;
-    if (nextLen !== prevLen) {
-      backingSlots.length = nextLen;
-      slotsVersion?.update((v) => v + 1);
-    }
+    if (nextLen !== prevLen) backingSlots.length = nextLen;
+    return nextLen !== prevLen;
   };
 
-  const combinedController = isCombineObject
-    ? createReactiveResult<Record<string, unknown>>(
-        () => latestCombined as Record<string, unknown>,
-      )
-    : undefined;
-
-  const applyUpdate = (
+  const computeCombined = (
     nextRaw: readonly QueryObserverResult[],
-    combineFn?: (r?: QueryObserverResult[]) => any,
-    rebindTrackers = false,
-  ) => {
+    rebind = false,
+  ): TCombinedResult => {
+    const facades = syncCombineFacades(nextRaw, rebind);
+    const nextValue = lastCombine!(facades as unknown as QueriesResults<T>);
+    return previousCombined !== undefined
+      ? replaceEqualDeep(previousCombined, nextValue)
+      : nextValue;
+  };
+
+  let previousCombined: TCombinedResult | undefined;
+  let initialOutput: TCombinedResult;
+  if (lastCombine) {
+    initialOutput = computeCombined(latestRaw);
+    previousCombined = initialOutput;
+  } else {
+    syncSlots(latestRaw);
+    initialOutput = backingSlots.slice() as unknown as TCombinedResult;
+  }
+
+  const outputSignal: Signal<TCombinedResult> = signal(initialOutput);
+
+  const applyUpdate = (nextRaw: readonly QueryObserverResult[], rebind = false) => {
     latestRaw = nextRaw;
     if (lastCombine) {
-      const compute =
-        combineFn ??
-        observer.getOptimisticResult(lastDefaulted, lastCombine as any)[1];
-      latestCombined = compute(nextRaw as QueryObserverResult[]);
-      if (combinedController) {
-        combinedController.update(latestCombined as Record<string, unknown>);
-      } else {
-        if (Array.isArray(latestCombined)) syncBackingArray(latestCombined);
-        slotsVersion?.update((v) => v + 1);
+      const nextCombined = computeCombined(nextRaw, rebind);
+      if (!Object.is(previousCombined, nextCombined)) {
+        previousCombined = nextCombined;
+        outputSignal.set(nextCombined);
       }
     } else {
-      syncSlots(nextRaw, rebindTrackers);
+      const lenChanged = syncSlots(nextRaw, rebind);
+      if (lenChanged) {
+        outputSignal.set(backingSlots.slice() as unknown as TCombinedResult);
+      }
     }
   };
-
-  if (lastCombine) {
-    if (!combinedController && Array.isArray(latestCombined)) {
-      syncBackingArray(latestCombined);
-    }
-  } else {
-    syncSlots(initialRaw);
-  }
 
   let unsub: (() => void) | undefined;
   const subscribe = () => {
@@ -293,22 +322,21 @@ export function useQueries<
     const restoring = isRestoring();
     const nextInput = queriesOptions();
     const defaulted = defaultQueries(nextClient, nextInput.queries, restoring);
-    const combineOpt = nextInput.combine
-      ? ({ combine: nextInput.combine } as QueriesObserverOptions<TCombinedResult>)
-      : undefined;
 
     untracked(() => {
-      lastDefaulted = defaulted;
+      const hadCombine = Boolean(lastCombine);
       lastCombine = nextInput.combine;
-      const switchedClient = nextClient !== activeClient;
-      if (switchedClient) {
+      if (!hadCombine && lastCombine) {
+        previousCombined = undefined;
+      }
+      if (nextClient !== activeClient) {
         unsub?.();
         observer.destroy();
         activeClient = nextClient;
-        observer = new QueriesObserver(nextClient, defaulted, combineOpt);
+        observer = new QueriesObserver(nextClient, defaulted);
         if (!restoring) subscribe();
       } else {
-        observer.setQueries(defaulted, combineOpt);
+        observer.setQueries(defaulted);
         if (restoring) {
           unsub?.();
           unsub = undefined;
@@ -317,11 +345,8 @@ export function useQueries<
         }
       }
 
-      const [optRaw, optCombineFn] = observer.getOptimisticResult(
-        defaulted,
-        nextInput.combine as any,
-      );
-      applyUpdate(optRaw, optCombineFn, switchedClient);
+      const [optRaw] = observer.getOptimisticResult(defaulted, undefined);
+      applyUpdate(optRaw, true);
     });
   });
 
@@ -330,32 +355,5 @@ export function useQueries<
     observer.destroy();
   });
 
-  if (combinedController) {
-    return combinedController.proxy as unknown as TCombinedResult;
-  }
-
-  const getCurrentArray = () => {
-    slotsVersion?.();
-    return backingSlots;
-  };
-
-  return new Proxy(backingSlots, {
-    get(_target, prop) {
-      const current = getCurrentArray();
-      const value = Reflect.get(current, prop);
-      return typeof value === "function" ? value.bind(current) : value;
-    },
-    has(_target, prop) {
-      return prop in getCurrentArray();
-    },
-    ownKeys() {
-      return Reflect.ownKeys(getCurrentArray());
-    },
-    getOwnPropertyDescriptor(_target, prop) {
-      const current = getCurrentArray();
-      const desc = Object.getOwnPropertyDescriptor(current, prop);
-      if (!desc) return undefined;
-      return prop === "length" ? desc : { ...desc, configurable: true };
-    },
-  }) as unknown as TCombinedResult;
+  return outputSignal;
 }

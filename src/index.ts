@@ -14,6 +14,7 @@ export type {
   InfiniteQueryOptions,
   MutationOptions,
   QueryOptions,
+  ReactiveResultFields,
   UseBaseMutationResult,
   UseBaseQueryOptions,
   UseBaseQueryResult,

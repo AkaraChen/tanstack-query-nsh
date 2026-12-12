@@ -1,33 +1,26 @@
 # tanstack-query-nsh
 
-Fine-grained [`@tanstack/query-core`](https://tanstack.com/query) v5 bindings for [Native Shell (`nsh`)](https://nsh.dev), aligned with [`@tanstack/solid-query`](https://tanstack.com/query/latest/docs/framework/solid/overview) v5.
+Fine-grained [`@tanstack/query-core`](https://tanstack.com/query) v5 bindings for [Native Shell (`nsh`)](https://nsh.dev), aligned with [`@tanstack/solid-query`](https://tanstack.com/query/latest/docs/framework/solid/overview) v5 options and hooks with explicit `nsh`-native adaptations.
 
-## Features
+## Core Rules for `nsh`
 
-- **Strict `@tanstack/solid-query` v5 parity**:
-  - Reactive accessor options `() => QueryOptions` and optional `() => QueryClient` second parameter.
-  - Full `use*` and `create*` hook naming: `useQuery` / `createQuery`, `useInfiniteQuery` / `createInfiniteQuery`, `useMutation` / `createMutation`, `useQueries` / `createQueries`, `useIsFetching` / `createIsFetching`, `useIsMutating` / `createIsMutating`, `useMutationState` / `createMutationState`.
-  - Option builders with `DataTag` inference: `queryOptions`, `infiniteQueryOptions`, `mutationOptions`.
-  - Context and lifecycle primitives: `QueryClientProvider`, `QueryClientContext`, `useQueryClient`, `IsRestoringProvider`, `useIsRestoring`, and full `@tanstack/query-core` re-exports (`QueryClient`, `QueryCache`, `MutationCache`, `keepPreviousData`, `skipToken`, etc.).
-- **Fine-grained lazy property signals + TypeScript narrowing**:
-  - Results are returned as reactive `Proxy` objects (`query.data`, `query.isPending`, `query.isSuccess`, `query.error`, ...), preserving full TypeScript discriminated-union narrowing (`if (query.isSuccess) { query.data }`) and working natively inside `nsh` JSX bindings, `computed`, and `effect`.
-  - Each property allocates a signal lazily on first read and registers with `observer.trackProp`, so background `isFetching` transitions with unchanged `data` trigger **zero** spurious re-runs for `data`-only readers (even when another effect reads `isFetching` on the same query).
-- **`nsh` Web + LLRT native runtime bridge**:
-  - Automatically forces `environmentManager.setIsServer(() => false)` so timers (`staleTime`, `refetchInterval`, `gcTime`) remain active in windowless LLRT native runtimes (`typeof window === "undefined"`).
-  - Bridges `notifyManager.setBatchNotifyFunction(batch)`, `focusManager` (bound to `nsh` `lifecycle()`), and `onlineManager` (bound to `nsh` `network().online`).
-  - Integrates `throwOnError` with `nsh`'s `<ErrorBoundary>`.
+In `nsh`, a component body runs **once** on mount, so branch inside `<If when={...} else={...}>` or tracked JSX `{...}` expressions—never with an early `if (...) return`.
+
+Signal reads are `()` function calls (`post()`, `post.isPending()`, `id()`), and signal writes are `.set(next)` or `.update((prev) => next)`—never pass a value argument to a signal to write it.
 
 ## Installation
 
-Install `tanstack-query-nsh` alongside `@tanstack/query-core` in your `nsh` TSX project (`nsh` itself is provided at runtime by the `nsh` CLI/engine):
+Install `tanstack-query-nsh` alongside `@tanstack/query-core` in your `nsh` TSX project (`nsh` itself is supplied by the `nsh` CLI and runtime):
 
 ```sh
 bun add tanstack-query-nsh @tanstack/query-core
 ```
 
-> **Note**: Do not install the unrelated `nsh` package from npm; Native Shell's `nsh` module is supplied by the `nsh` runtime and `.nsh/types`. `tanstack-query-nsh` declares `"nsh": ">=0.8.0"` as an optional peer dependency so package managers will not pull the unrelated npm package.
+> **Note**: Do not install the unrelated `nsh` package from npm; Native Shell's `nsh` module is resolved via `.nsh/types` and the `nsh` runtime. `tanstack-query-nsh` declares `"nsh": ">=0.8.0"` in `peerDependenciesMeta` as `optional: true` so package managers do not pull the unrelated npm package.
 
-## Quick Start
+## Quick Start (`<ErrorBoundary>` + `<If>`)
+
+Calling a query (`post()`) reads its lazy `"data"` signal and returns `TData | undefined`. Passing `post()` directly to `nsh`'s compiler-global `<If when={post()} else={...}>` switches cleanly from the loading skeleton to the narrowed `data: () => TData` render callback when data arrives:
 
 ```tsx
 import { ErrorBoundary, mount, signal, Text, View } from "nsh";
@@ -37,6 +30,11 @@ import {
   queryOptions,
   useQuery,
 } from "tanstack-query-nsh";
+
+interface Post {
+  id: number;
+  title: string;
+}
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -49,37 +47,147 @@ const queryClient = new QueryClient({
 const postOptions = (id: number) =>
   queryOptions({
     queryKey: ["post", id] as const,
-    queryFn: async () => {
+    queryFn: async (): Promise<Post> => {
       const res = await fetch(`https://example.com/posts/${id}`);
-      return (await res.json()) as { id: number; title: string };
+      return (await res.json()) as Post;
     },
+    throwOnError: true,
   });
 
 function PostView(props: { id: () => number }) {
-  const postQuery = useQuery(() => postOptions(props.id()));
+  const post = useQuery(() => postOptions(props.id()));
 
-  if (postQuery.isPending) return <Text>Loading...</Text>;
-  if (postQuery.isError) return <Text>Error: {postQuery.error.message}</Text>;
-
-  return <Text>{postQuery.data.title}</Text>;
+  return (
+    <If when={post()} else={<Text>Loading post...</Text>}>
+      {(data) => (
+        <View>
+          <Text>
+            Post #{data().id}: {data().title}
+          </Text>
+          <If when={post.isFetching()}>
+            <Text>Updating...</Text>
+          </If>
+        </View>
+      )}
+    </If>
+  );
 }
 
 export default function App() {
   const id = signal(1);
+
   return (
     <QueryClientProvider client={queryClient}>
-      <ErrorBoundary fallback={(err) => <Text>{String(err)}</Text>}>
-        <View>
+      <View>
+        <ErrorBoundary
+          fallback={(err, reset) => (
+            <Text onPress={reset}>
+              Error: {err instanceof Error ? err.message : String(err)} (tap to retry)
+            </Text>
+          )}
+        >
           <PostView id={id} />
-          <Text onPress={() => id.update((n) => n + 1)}>Next post</Text>
-        </View>
-      </ErrorBoundary>
+        </ErrorBoundary>
+        <Text onPress={() => id.update((n) => n + 1)}>Next post</Text>
+      </View>
     </QueryClientProvider>
   );
 }
 
 mount(App);
 ```
+
+### Falsy Values (`0`, `""`, `false`, `null`)
+
+`<If when={query()}>` gates on JavaScript truthiness, so if a query can validly resolve to `0`, `""`, `false`, or `null`, check `when={query.isSuccess()}` and read `query()` inside the child expression instead:
+
+```tsx
+function UnreadBadge() {
+  const unreadCount = useQuery(() => ({
+    queryKey: ["unread-count"] as const,
+    queryFn: async (): Promise<number> => 0,
+  }));
+
+  return (
+    <If when={unreadCount.isSuccess()} else={<Text>Loading unread...</Text>}>
+      <Text>Unread: {String(unreadCount())}</Text>
+    </If>
+  );
+}
+```
+
+## Lists (`<If>` + `<Each>`)
+
+Pair `<If>` with `nsh`'s built-in compiler global `<Each of={...}>` (or `<List each={...}>` for virtualized native scrolling lists):
+
+```tsx
+interface PostSummary {
+  id: number;
+  title: string;
+}
+
+function PostList() {
+  const posts = useQuery(() => ({
+    queryKey: ["posts"] as const,
+    queryFn: async (): Promise<PostSummary[]> => [
+      { id: 1, title: "Alpha" },
+      { id: 2, title: "Beta" },
+    ],
+  }));
+
+  return (
+    <If when={posts()} else={<Text>Loading list...</Text>}>
+      {(items) => (
+        <View>
+          <Each of={items()}>
+            {(item) => <Text>{item().title}</Text>}
+          </Each>
+        </View>
+      )}
+    </If>
+  );
+}
+```
+
+## Mutations & Safe Destructuring
+
+Because every field on a result is a bound lazy `Accessor` function (`() => T`), destructuring keeps full fine-grained reactivity without `Proxy` pitfalls:
+
+```tsx
+function RenamePostButton(props: { id: () => number }) {
+  const queryClient = useQueryClient();
+  const { mutate, isPending } = useMutation(() => ({
+    mutationFn: async (title: string) => ({ id: props.id(), title }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ["post", props.id()] }),
+  }));
+
+  return (
+    <Text onPress={() => mutate("Renamed")}>
+      {isPending() ? "Saving..." : "Rename post"}
+    </Text>
+  );
+}
+```
+
+> All examples above are mounted and verified in [`test/docs-readme.test.tsx`](./test/docs-readme.test.tsx) (`bun run test`).
+
+## Upstream `@tanstack/solid-query` v5 vs `tanstack-query-nsh` Differences
+
+`tanstack-query-nsh` aligns with `@tanstack/solid-query` v5's reactive thunk inputs (`() => options`, optional `() => queryClient`), hook names (`use*` and `create*` aliases), option factories (`queryOptions`, `infiniteQueryOptions`, `mutationOptions`), cache hooks (`useIsFetching`, `useIsMutating`, `useMutationState`), `QueryClientProvider` / `IsRestoringProvider`, and `@tanstack/query-core` re-exports—with the following explicit differences required by `nsh` 0.8.0:
+
+| Surface | Upstream `@tanstack/solid-query` v5 | `tanstack-query-nsh` (`nsh` 0.8.0) | Status & Reason |
+| --- | --- | --- | --- |
+| Conditional rendering | `<Show>` (from `solid-js`) | `<If when={...} else={...}>{(val) => ...}</If>` | **Present** (`nsh` compiler global in `globals.d.ts`, narrows `val` to `() => NonNullable<T>`); `<Show>` is **absent** |
+| List rendering | `<For>` / `<Index>` (from `solid-js`) | `<Each of={...}>` (global) or `<List each={...}>` (from `"nsh"`) | **Present** (`Each` compiler global; `<List>` native virtualized list exported by `"nsh"`) |
+| Error boundaries | `<ErrorBoundary>` + `throwOnError` | `<ErrorBoundary fallback={(err, reset) => ...}>` + `throwOnError` | **Present** (exported by `"nsh"`, catches errors thrown synchronously inside effects) |
+| Query result access | `createStore` `Proxy` getters (`q.data`, `q.isPending`) | Callable `Accessor` `q()` / `q.data()`, `q.isPending()`, `q.error()`, ... | **Intentional divergence**: `nsh` has no `solid-js/store` (`obj.prop` is static in `nsh`); matches `nsh`'s native `resource()`, allows reactive destructuring `const { data, isPending } = q`, and allocates signals lazily per called method with `observer.trackProp` |
+| `useQueries` return | Reactive `Array` `Proxy` (`queries[0].data`) or combined object | `Accessor<TCombinedResult>` (`queries()[0]()`, `queries()[0].isPending()`, `combined().sum`) | **Intentional divergence**: no whole-array `Proxy`; each slot retains stable function identity and per-slot signal isolation |
+| `<Suspense>` & `suspense` option | Solid `<Suspense>` + deprecated `suspense?: boolean` | Not supported; use `<If when={q()} else={<Skeleton />}>` | **Absent in `nsh` 0.8.0**: zero declarations of `Suspense` in `.nsh/types`; use `<If>` for loading states and `<ErrorBoundary>` for errors |
+| `<Switch>` / `<Match>` | `<Switch><Match when={...}>` (from `solid-js`) | Not supported; nest `<If>` / conditional JSX expressions | **Absent in `nsh` 0.8.0**: zero declarations of `Switch`/`Match` in `.nsh/types` |
+| `reconcile` option | Solid store `reconcile` string/fn option | Native `@tanstack/query-core` `structuralSharing` | **Absent in `nsh` 0.8.0**: no `solid-js/store`; `query-core`'s structural sharing preserves references while per-signal `Object.is` skips unchanged field updates |
+| `deferStream` option | Solid SSR streaming flush control | Not applicable (omitted) | **Absent in `nsh`**: `nsh` targets client Web and LLRT native runtimes |
+| Native LLRT runtime | Standard browser `typeof window` check | `installQueryRuntime()` sets `setIsServer(() => false)`, `batch`, `lifecycle()`, `network()` | **Adapted for `nsh`**: keeps `staleTime` / `gcTime` / focus / online active when `typeof window === "undefined"` |
 
 ## API Overview
 
@@ -88,13 +196,13 @@ mount(App);
 | `QueryClientProvider`, `QueryClientContext`, `useQueryClient` | Provides and mounts a `QueryClient` across the component tree. |
 | `IsRestoringProvider`, `useIsRestoring` | Defers query fetches/subscriptions while persisted cache restoration is active. |
 | `createBaseQuery` (`useBaseQuery`) | Shared observer core powering `useQuery` and `useInfiniteQuery`. |
-| `useQuery` / `createQuery` | Reactive query subscription returning narrowed `UseQueryResult<TData, TError>`. |
-| `useInfiniteQuery` / `createInfiniteQuery` | Infinite pagination query subscription sharing `createBaseQuery`. |
-| `useMutation` / `createMutation` | Imperative mutation hook returning narrowed `UseMutationResult`. |
-| `useQueries` / `createQueries` | Variable/heterogeneous query arrays with per-slot signal stability and `combine`. |
-| `useIsFetching` / `createIsFetching` | Reactive count of currently fetching queries matching filters. |
-| `useIsMutating` / `createIsMutating` | Reactive count of currently pending mutations matching filters. |
-| `useMutationState` / `createMutationState` | Reactive projection over `MutationCache` entries. |
+| `useQuery` / `createQuery` | Callable `Accessor` `q()` (`TData \| undefined` or narrowed `TData`) with lazy `()` field accessors (`q.isPending()`, `q.error()`, ...) and `q.refetch`. |
+| `useInfiniteQuery` / `createInfiniteQuery` | Infinite pagination query sharing `createBaseQuery` with `hasNextPage()`, `isFetchingNextPage()`, `fetchNextPage`, etc. |
+| `useMutation` / `createMutation` | Callable `Accessor` `m()` with lazy status accessors (`m.isPending()`, `m.variables()`, `m.error()`, ...) plus `mutate`, `mutateAsync`, `reset`. |
+| `useQueries` / `createQueries` | Returns `Accessor<TCombinedResult>` supporting heterogeneous query tuples, per-slot signal isolation, and `combine`. |
+| `useIsFetching` / `createIsFetching` | Reactive `Accessor<number>` of currently fetching queries matching filters. |
+| `useIsMutating` / `createIsMutating` | Reactive `Accessor<number>` of currently pending mutations matching filters. |
+| `useMutationState` / `createMutationState` | Reactive `Accessor<TResult[]>` projecting `MutationCache` entries. |
 | `queryOptions`, `infiniteQueryOptions`, `mutationOptions` | Type-safe option factories preserving `DataTag` key inference. |
 | `installQueryRuntime` | Idempotently configures `@tanstack/query-core` managers for `nsh` (called automatically on import). |
 | `* from "@tanstack/query-core"` | Standard core exports (`QueryClient`, `QueryCache`, `MutationCache`, `keepPreviousData`, `skipToken`, etc.). |

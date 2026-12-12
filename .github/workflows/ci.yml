@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: verify (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+
+      - uses: native-shell/setup-nsh@v1
+        with:
+          version: "0.8.0"
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Verify zero host-specific leakage (Linux)
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          if git grep -niE '@eta/|eta-host|useHost|ErrorPolicy|problemText|settledStatus|clientsByOrigin|useSubscription' -- ':!.github/workflows/ci.yml'; then
+            echo "::error::Found forbidden application-specific symbols."
+            exit 1
+          fi
+
+      - name: Build package
+        run: bun run build
+
+      - name: Verify clean emitted declarations (Linux)
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          if grep -rnE 'nsh-peer|\.nsh' dist/; then
+            echo "::error::Emitted declarations leaked internal peer shim path."
+            exit 1
+          fi
+
+      - name: Typecheck (nsh check + tsc)
+        run: bun run typecheck
+
+      - name: Run tests (nsh test)
+        run: |
+          mkdir -p .nsh
+          nsh test --junit .nsh/junit.xml
+          bun -e '
+            import { readFileSync } from "node:fs";
+            const xml = readFileSync(".nsh/junit.xml", "utf8");
+            const m = xml.match(/<testsuites[^>]*\btests="(\d+)"[^>]*\bfailures="(\d+)"[^>]*\berrors="(\d+)"/);
+            if (!m) throw new Error("Missing testsuites summary in junit.xml");
+            const tests = Number(m[1]), failures = Number(m[2]), errors = Number(m[3]);
+            console.log({ tests, failures, errors });
+            if (tests < 1 || failures !== 0 || errors !== 0) process.exit(1);
+          '
+
+      - name: Dry-run package tarball (Linux)
+        if: matrix.os == 'ubuntu-latest'
+        run: bun pm pack --dry-run
+
+      - name: Verify checks left tracked files clean
+        run: |
+          changed=$(git status --porcelain --untracked-files=no)
+          if [[ -n "$changed" ]]; then
+            echo "::error::Tracked files were modified:"
+            echo "$changed"
+            exit 1
+          fi

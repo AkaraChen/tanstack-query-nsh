@@ -1,0 +1,61 @@
+{
+  "name": "tanstack-query-nsh",
+  "version": "0.1.0",
+  "description": "Fine-grained @tanstack/query-core v5 bindings for Native Shell (nsh), aligned with @tanstack/solid-query v5",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "src",
+    "LICENSE",
+    "README.md"
+  ],
+  "keywords": [
+    "tanstack",
+    "react-query",
+    "solid-query",
+    "query-core",
+    "nsh",
+    "native-shell"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AkaraChen/tanstack-query-nsh.git"
+  },
+  "bugs": {
+    "url": "https://github.com/AkaraChen/tanstack-query-nsh/issues"
+  },
+  "homepage": "https://github.com/AkaraChen/tanstack-query-nsh#readme",
+  "scripts": {
+    "build": "bun -e \"import{rmSync}from'node:fs';rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json",
+    "typecheck": "nsh check && tsc --noEmit",
+    "test": "nsh test",
+    "check": "bun run build && bun run typecheck && bun run test",
+    "prepack": "bun run build"
+  },
+  "dependencies": {
+    "@tanstack/query-core": "^5.0.0"
+  },
+  "peerDependencies": {
+    "nsh": ">=0.8.0"
+  },
+  "peerDependenciesMeta": {
+    "nsh": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  }
+}

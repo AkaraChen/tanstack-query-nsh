@@ -1,6 +1,7 @@
 {
   "name": "tanstack-query-nsh",
   "version": "0.1.0",
+  "private": true,
   "description": "Fine-grained @tanstack/query-core v5 bindings for Native Shell (nsh), aligned with @tanstack/solid-query v5",
   "license": "MIT",
   "type": "module",

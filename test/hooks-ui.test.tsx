@@ -9,25 +9,25 @@ test("useQuery deduplicates sibling observers, honors staleTime, keeps previous 
     clock: { time: 1000 },
   });
 
-  await app.waitFor("text:q1:val:alpha");
-  expect(app.shows("text:q2:val:alpha")).toBe(true);
+  await app.waitFor("text:q1:val:first");
+  expect(app.shows("text:q2:val:first")).toBe(true);
   expect(app.shows("text:hasClient:true")).toBe(true);
   expect(app.shows("text:itemFetches:1")).toBe(true);
 
   // Within staleTime (10s): third observer hits cache with 0 extra fetches.
   await app.wait(3000);
   await app.press("text:Mount third");
-  await app.waitFor("text:q3:val:alpha");
+  await app.waitFor("text:q3:val:first");
   expect(app.shows("text:itemFetches:1")).toBe(true);
 
   // Reactive queryKey switch keeps previous placeholder data while in-flight.
-  await app.press("text:Switch beta deferred");
+  await app.press("text:Switch second deferred");
   await app.waitFor("text:q1Placeholder:true");
-  expect(app.shows("text:q1:val:alpha")).toBe(true);
+  expect(app.shows("text:q1:val:first")).toBe(true);
   expect(app.shows("text:q1Fetching:true")).toBe(true);
 
-  await app.press("text:Resolve beta");
-  await app.waitFor("text:q1:val:beta");
+  await app.press("text:Resolve second");
+  await app.waitFor("text:q1:val:second");
   expect(app.shows("text:q1Placeholder:false")).toBe(true);
 
   // Switching QueryClient via reactive QueryClientProvider triggers fresh fetch on new client.

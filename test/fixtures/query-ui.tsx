@@ -125,12 +125,12 @@ function InnerFixture(props: {
   secondaryClient: QueryClient;
   restoring: Signal<boolean>;
 }) {
-  const keyName = signal("alpha");
+  const keyName = signal("first");
   const mountThird = signal(false);
   const queryFetches = signal(0);
   const infiniteFetches = signal(0);
   const mountSecondInf = signal(false);
-  const betaPending = signal<Deferred<string> | null>(null);
+  const secondPending = signal<Deferred<string> | null>(null);
   const extraIds = signal<number[]>([1, 2]);
   const throwMode = signal(false);
   const throwTick = signal(0);
@@ -140,8 +140,8 @@ function InnerFixture(props: {
 
   const fetchItem = async (key: string) => {
     queryFetches.update((n) => n + 1);
-    if (key === "beta") {
-      const def = betaPending();
+    if (key === "second") {
+      const def = secondPending();
       if (def) return def.promise;
     }
     return key;
@@ -285,13 +285,13 @@ function InnerFixture(props: {
       <Text onPress={() => mountThird.set(true)}>Mount third</Text>
       <Text
         onPress={() => {
-          betaPending.set(deferred<string>());
-          keyName.set("beta");
+          secondPending.set(deferred<string>());
+          keyName.set("second");
         }}
       >
-        Switch beta deferred
+        Switch second deferred
       </Text>
-      <Text onPress={() => betaPending()?.resolve("beta")}>Resolve beta</Text>
+      <Text onPress={() => secondPending()?.resolve("second")}>Resolve second</Text>
       <Text onPress={() => infQuery.fetchNextPage()}>Fetch next page</Text>
       <Text onPress={() => mountSecondInf.set(true)}>Mount second inf</Text>
       <Text onPress={() => extraIds.set([1, 2, 3])}>Add q3</Text>

@@ -167,10 +167,10 @@ test("reactive queryKey switch with keepPreviousData and skipToken tracks accura
     expect(query.isPlaceholderData).toBe(true);
     expect(query.data).toBe("alpha");
 
-    resolveB?.("beta");
+    resolveB?.("second-value");
     await sleep(20);
     expect(query.isPlaceholderData).toBe(false);
-    expect(query.data).toBe("beta");
+    expect(query.data).toBe("second-value");
     expect(placeholderSeen).toEqual([false, true, false]);
 
     // Switching key to undefined disables fetch via skipToken.

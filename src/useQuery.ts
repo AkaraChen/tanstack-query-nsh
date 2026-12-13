@@ -1,16 +1,16 @@
 import { QueryObserver } from "@tanstack/query-core";
 import type { Accessor } from "nsh";
 import type { DefaultError, QueryClient, QueryKey } from "@tanstack/query-core";
-import { createBaseQuery } from "./createBaseQuery";
+import { createBaseQuery } from "./createBaseQuery.js";
 import type {
   DefinedInitialDataOptions,
   UndefinedInitialDataOptions,
-} from "./queryOptions";
+} from "./queryOptions.js";
 import type {
   DefinedUseQueryResult,
   UseQueryOptions,
   UseQueryResult,
-} from "./types";
+} from "./types.js";
 
 /** Subscribes to a query and returns a lazily tracked `UseQueryResult`. */
 export function useQuery<

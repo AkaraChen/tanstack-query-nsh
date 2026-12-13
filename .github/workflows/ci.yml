@@ -82,9 +82,37 @@ jobs:
             if (tests < 1 || failures !== 0 || errors !== 0) process.exit(1);
           '
 
-      - name: Dry-run package tarball (Linux)
+      - name: Dist consumer smoke (./dist/index.js)
+        run: |
+          if [[ ! -f dist/index.js ]]; then
+            echo "::error::dist/index.js is missing after build."
+            exit 1
+          fi
+          mkdir -p .nsh
+          nsh test test/dist-smoke.test.tsx --junit .nsh/dist-smoke-junit.xml
+          bun -e '
+            import { readFileSync } from "node:fs";
+            const xml = readFileSync(".nsh/dist-smoke-junit.xml", "utf8");
+            const m = xml.match(/<testsuites[^>]*\btests="(\d+)"[^>]*\bfailures="(\d+)"[^>]*\berrors="(\d+)"/);
+            if (!m) throw new Error("Missing testsuites summary in dist-smoke-junit.xml");
+            const tests = Number(m[1]), failures = Number(m[2]), errors = Number(m[3]);
+            console.log("dist-smoke:", { tests, failures, errors });
+            if (tests < 3 || failures !== 0 || errors !== 0) process.exit(1);
+          '
+
+      - name: Pack tarball, list contents, publint, and attw (Linux)
         if: matrix.os == 'ubuntu-latest'
-        run: bun pm pack --dry-run
+        run: |
+          version=$(bun -e 'import pkg from "./package.json"; console.log(pkg.version)')
+          tarball="./tanstack-query-nsh-${version}.tgz"
+          trap 'rm -f "$tarball"' EXIT
+          bun pm pack
+          echo "--- Tarball file listing ($tarball) ---"
+          tar -tzf "$tarball"
+          echo "--- publint ---"
+          bunx publint --strict "$tarball"
+          echo "--- @arethetypeswrong/cli (esm-only) ---"
+          bunx attw --profile esm-only "$tarball"
 
       - name: Verify checks left tracked files clean
         run: |

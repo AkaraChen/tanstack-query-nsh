@@ -1,6 +1,6 @@
 import type { Accessor } from "nsh";
 import type { MutationFilters, QueryClient } from "@tanstack/query-core";
-import { createCacheAccessor } from "./createCacheAccessor";
+import { createCacheAccessor } from "./createCacheAccessor.js";
 
 /** Returns a reactive accessor counting currently pending mutations matching `filters`. */
 export function useIsMutating(

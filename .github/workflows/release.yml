@@ -1,0 +1,122 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+concurrency:
+  group: release-publish
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    name: publish
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      # Omit registry-url so setup-node does not write a project .npmrc auth line;
+      # npm >= 11.5.1 uses GitHub OIDC (id-token: write) directly during publish.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - name: Ensure npm ^11.15.0
+        run: |
+          npm install -g 'npm@^11.15.0'
+          node_ver=$(node --version)
+          npm_ver=$(npm --version)
+          echo "node=${node_ver} npm=${npm_ver}"
+          node -e '
+            const [maj, min] = process.argv[1].split(".").map(Number);
+            if (maj !== 11 || min < 15) {
+              throw new Error(`Expected npm ^11.15.0, got ${process.argv[1]}`);
+            }
+          ' "$npm_ver"
+
+      - uses: oven-sh/setup-bun@v2
+
+      - uses: native-shell/setup-nsh@v1
+        with:
+          version: "0.8.0"
+
+      - name: Guard clean tree, tag version match, and npm registry uniqueness
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [[ -n "$(git status --porcelain)" ]]; then
+            echo "::error::Working tree must be clean before release checks."
+            git status --porcelain
+            exit 1
+          fi
+
+          pkg_name=$(node -p 'JSON.parse(require("node:fs").readFileSync("package.json", "utf8")).name')
+          pkg_version=$(node -p 'JSON.parse(require("node:fs").readFileSync("package.json", "utf8")).version')
+          pkg_private=$(node -p 'Boolean(JSON.parse(require("node:fs").readFileSync("package.json", "utf8")).private)')
+
+          if [[ "$pkg_private" == "true" ]]; then
+            echo "::error::package.json must not have private=true when publishing."
+            exit 1
+          fi
+
+          if [[ "$REF_TYPE" == "tag" && "$REF_NAME" != "v${pkg_version}" ]]; then
+            echo "::error::Tag ${REF_NAME} does not match package.json version v${pkg_version}."
+            exit 1
+          fi
+
+          set +e
+          view_out=$(npm view "${pkg_name}@${pkg_version}" version 2>&1)
+          view_rc=$?
+          set -e
+          if [[ "$view_rc" -eq 0 ]]; then
+            echo "::error::${pkg_name}@${pkg_version} already exists on npm (${view_out})."
+            exit 1
+          fi
+          if ! grep -q "E404" <<< "$view_out"; then
+            echo "::error::Unexpected npm view failure (expected E404 for unpublished version):"
+            echo "$view_out"
+            exit 1
+          fi
+          echo "Verified ${pkg_name}@${pkg_version} is not yet published on npm."
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build and verify package
+        run: |
+          bun run build
+          bun run typecheck
+          nsh test
+          bun run smoke:dist
+          version=$(node -p 'JSON.parse(require("node:fs").readFileSync("package.json", "utf8")).version')
+          tarball="./tanstack-query-nsh-${version}.tgz"
+          trap 'rm -f "$tarball"' EXIT
+          bun pm pack
+          tar -tzf "$tarball"
+          bunx publint --strict "$tarball"
+          bunx attw --profile esm-only "$tarball"
+
+      - name: Verify working tree is clean before publish
+        run: |
+          if [[ -e .npmrc ]]; then
+            echo "::error::Unexpected .npmrc found; OIDC publishing must not use auth config files."
+            exit 1
+          fi
+          if [[ -n "$(git status --porcelain)" ]]; then
+            echo "::error::Working tree is dirty before publish:"
+            git status --porcelain
+            exit 1
+          fi
+
+      - name: Publish to npm with OIDC provenance
+        run: npm publish --access public --provenance

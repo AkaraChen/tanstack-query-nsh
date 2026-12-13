@@ -10,27 +10,17 @@ Signal reads are `()` function calls (`post()`, `post.isPending()`, `id()`), and
 
 ## Installation
 
-> **Unpublished (`"private": true`)**: `tanstack-query-nsh` has **not yet been published to the npm registry** (`package.json` carries `"private": true` and `https://registry.npmjs.org/tanstack-query-nsh` returns `404` pending release review). Do not run `bun add tanstack-query-nsh` against npm yet.
-
-### Option 1: Git Submodule (recommended for monorepos / pinned commit)
+Install `tanstack-query-nsh` in your `nsh` TSX project (`nsh` `>=0.8.0` is supplied by the `nsh` CLI and runtime):
 
 ```sh
-git submodule add https://github.com/AkaraChen/tanstack-query-nsh.git packages/tanstack-query-nsh
-git -C packages/tanstack-query-nsh checkout <commit-sha>
-bun --cwd packages/tanstack-query-nsh install --frozen-lockfile
-bun --cwd packages/tanstack-query-nsh run build
+bun add tanstack-query-nsh
+# or
+npm install tanstack-query-nsh
 ```
 
-Then add `"tanstack-query-nsh": "workspace:*"` (or `"file:./packages/tanstack-query-nsh"`) alongside `"@tanstack/query-core": "^5.0.0"` in your app's `package.json` and run `bun install`.
+`0.1.0` is the first public release on npm.
 
-### Option 2: Direct GitHub Dependency with Bun
-
-```sh
-bun add github:AkaraChen/tanstack-query-nsh#<commit-sha> @tanstack/query-core
-bun --cwd node_modules/tanstack-query-nsh run build
-```
-
-> **Note**: `dist/` is generated from TypeScript source (`bun run build`) and not committed to Git. Also do not install the unrelated `nsh` package from npm; Native Shell's `nsh` module is resolved via `.nsh/types` and the `nsh` runtime (`tanstack-query-nsh` declares `"nsh": ">=0.8.0"` in `peerDependenciesMeta` as `optional: true`).
+> **Note**: Do not install the unrelated `nsh` package from npm; Native Shell's `nsh` module is resolved via `.nsh/types` and the `nsh` runtime (`tanstack-query-nsh` declares `"nsh": ">=0.8.0"` in `peerDependenciesMeta` as `optional: true` so package managers do not pull the unrelated npm package).
 
 ## Quick Start (`<ErrorBoundary>` + `<If>`)
 

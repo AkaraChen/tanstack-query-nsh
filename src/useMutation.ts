@@ -11,13 +11,13 @@ import type {
   Override,
   QueryClient,
 } from "@tanstack/query-core";
-import { useQueryClientResolver } from "./QueryClientProvider";
-import { createReactiveResult } from "./reactiveResult";
+import { useQueryClientResolver } from "./QueryClientProvider.js";
+import { createReactiveResult } from "./reactiveResult.js";
 import type {
   UseMutateFunction,
   UseMutationOptions,
   UseMutationResult,
-} from "./types";
+} from "./types.js";
 
 /** Creates a reactive `@tanstack/query-core` mutation observer with lazy result signals. */
 export function useMutation<

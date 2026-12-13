@@ -1,6 +1,6 @@
 import type { Accessor } from "nsh";
 import type { QueryClient, QueryFilters } from "@tanstack/query-core";
-import { createCacheAccessor } from "./createCacheAccessor";
+import { createCacheAccessor } from "./createCacheAccessor.js";
 
 /** Returns a reactive accessor counting currently fetching queries matching `filters`. */
 export function useIsFetching(

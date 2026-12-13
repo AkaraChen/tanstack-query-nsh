@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 430" width="960" height="430" role="img" aria-label="Before and After comparison: manual signal and effect plumbing versus tanstack-query-nsh">
+  <defs>
+    <linearGradient id="cardBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B1120"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <linearGradient id="rosePanel" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1E1019"/>
+      <stop offset="100%" stop-color="#130B14"/>
+    </linearGradient>
+    <linearGradient id="emeraldPanel" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#091D1D"/>
+      <stop offset="100%" stop-color="#0A151D"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Outer Dark Card -->
+  <rect x="1" y="1" width="958" height="428" rx="16" fill="url(#cardBg)" stroke="#1E293B" stroke-width="2"/>
+
+  <!-- Header -->
+  <text x="480" y="34" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, 'Liberation Sans', sans-serif" font-size="18" font-weight="700" fill="#F8FAFC">Server-State Architecture: Manual Plumbing vs. tanstack-query-nsh</text>
+  <text x="480" y="54" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, 'Liberation Sans', sans-serif" font-size="12.5" fill="#94A3B8">Eliminating race conditions, duplicate sibling fetches, state drift, and manual invalidation buses</text>
+
+  <!-- LEFT PANEL: Without tanstack-query-nsh -->
+  <g>
+    <rect x="24" y="68" width="444" height="342" rx="12" fill="url(#rosePanel)" stroke="#F43F5E" stroke-opacity="0.45" stroke-width="1.5"/>
+    <circle cx="44" cy="90" r="5" fill="#F43F5E"/>
+    <text x="58" y="95" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, 'Liberation Sans', sans-serif" font-size="14.5" font-weight="700" fill="#FDA4AF">Without tanstack-query-nsh</text>
+    <rect x="322" y="79" width="130" height="22" rx="11" fill="#881337" fill-opacity="0.55" stroke="#FB7185" stroke-opacity="0.5" stroke-width="1"/>
+    <text x="387" y="94" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="10.5" font-weight="600" fill="#FECDD3">~60 lines / screen</text>
+
+    <!-- Row 1: 4 Drifting Signals -->
+    <rect x="38" y="114" width="416" height="52" rx="8" fill="#0F172A" fill-opacity="0.72" stroke="#F43F5E" stroke-opacity="0.32" stroke-width="1"/>
+    <text x="50" y="131" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, 'Liberation Sans', sans-serif" font-size="11.5" font-weight="700" fill="#FECDD3">1. Four Drifting Signals (impossible state combos)</text>
+    <rect x="50" y="138" width="76" height="20" rx="5" fill="#4C0519" stroke="#FB7185" stroke-dasharray="3 2" stroke-width="1"/>
+    <text x="88" y="152" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="10.5" fill="#FDA4AF">data</text>
+    <rect x="136" y="138" width="84" height="20" rx="5" fill="#4C0519" stroke="#FB7185" stroke-dasharray="3 2" stroke-width="1"/>
+    <text x="178" y="152" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="10.5" fill="#FDA4AF">loading</text>
+    <rect x="230" y="138" width="102" height="20" rx="5" fill="#4C0519" stroke="#FB7185" stroke-dasharray="3 2" stroke-width="1"/>
+    <text x="281" y="152" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="10.5" fill="#FDA4AF">refreshing</text>
+    <rect x="342" y="138" width="76" height="20" rx="5" fill="#4C0519" stroke="#FB7185" stroke-dasharray="3 2" stroke-width="1"/>
+    <text x="380" y="152" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="10.5" fill="#FDA4AF">error</text>
+
+    <!-- Row 2: Manual seq + AbortController -->
+    <rect x="38" y="174" width="416" height="48" rx="8" fill="#0F172A" fill-opacity="0.72" stroke="#F43F5E" stroke-opacity="0.32" stroke-width="1"/>
+    <text x="50" y="192" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, 'Liberation Sans', sans-serif" font-size="11.5" font-weight="700" fill="#FECDD3">2. Hand-Rolled Race &amp; Abort Guards</text>
+    <text x="50" y="211" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#FDA4AF">let seq = 0; new AbortController(); // per effect()</text>
+
+    <!-- Row 3: Duplicate 2x GET across siblings -->
+    <rect x="38" y="230" width="416" height="72" rx="8" fill="#0F172A" fill-opacity="0.72" stroke="#F43F5E" stroke-opacity="0.32" stroke-width="1"/>
+    <text x="50" y="247" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, 'Liberation Sans', sans-serif" font-size="11.5" font-weight="700" fill="#FECDD3">3. Duplicate 2x GET Across Sibling Widgets</text>
+
+    <rect x="50" y="255" width="132" height="19" rx="4" fill="#1E293B" stroke="#475569" stroke-width="1"/>
+    <text x="116" y="268" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="10" fill="#E2E8F0">&lt;HeaderAvatar /&gt;</text>
+    <line x1="182" y1="264" x2="268" y2="264" stroke="#FB7185" stroke-width="1.5"/>
+    <polygon points="266,260 266,268 274,264" fill="#FB7185"/>
+    <rect x="275" y="255" width="166" height="19" rx="4" fill="#881337" fill-opacity="0.55" stroke="#FB7185" stroke-opacity="0.6" stroke-width="1"/>
+    <text x="358" y="268" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="10" font-weight="600" fill="#FECDD3">GET #1 /users/u1</text>
+
+    <rect x="50" y="278" width="132" height="19" rx="4" fill="#1E293B" stroke="#475569" stroke-width="1"/>
+    <text x="116" y="291" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="10" fill="#E2E8F0">&lt;ProfileCard /&gt;</text>
+    <line x1="182" y1="287" x2="268" y2="287" stroke="#FB7185" stroke-width="1.5"/>
+    <polygon points="266,283 266,291 274,287" fill="#FB7185"/>
+    <rect x="275" y="278" width="166" height="19" rx="4" fill="#881337" fill-opacity="0.55" stroke="#FB7185" stroke-opacity="0.6" stroke-width="1"/>
+    <text x="358" y="291" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="10" font-weight="600" fill="#FECDD3">GET #2 /users/u1 (dup)</text>
+
+    <!-- Row 4: Manual reloadTick bus -->
+    <rect x="38" y="310" width="416" height="44" rx="8" fill="#0F172A" fill-opacity="0.72" stroke="#F43F5E" stroke-opacity="0.32" stroke-width="1"/>
+    <text x="50" y="327" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, 'Liberation Sans', sans-serif" font-size="11.5" font-weight="700" fill="#FECDD3">4. Manual reloadTick / Event-Bus Plumbing</text>
+    <text x="50" y="344" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="10.5" fill="#FDA4AF">props.reloadTick() threaded into every consumer</text>
+
+    <!-- Row 5: Missing lifecycle() / network() -->
+    <rect x="38" y="362" width="416" height="38" rx="8" fill="#0F172A" fill-opacity="0.72" stroke="#F43F5E" stroke-opacity="0.32" stroke-width="1"/>
+    <text x="50" y="378" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, 'Liberation Sans', sans-serif" font-size="11.5" font-weight="700" fill="#FECDD3">5. Missing nsh Runtime Hooks</text>
+    <text x="50" y="393" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="10.5" fill="#FDA4AF">No lifecycle() focus sync · No network().online</text>
+  </g>
+
+  <!-- RIGHT PANEL: With tanstack-query-nsh -->
+  <g>
+    <rect x="492" y="68" width="444" height="342" rx="12" fill="url(#emeraldPanel)" stroke="#10B981" stroke-opacity="0.5" stroke-width="1.5"/>
+    <circle cx="512" cy="90" r="5" fill="#10B981"/>
+    <text x="526" y="95" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, 'Liberation Sans', sans-serif" font-size="14.5" font-weight="700" fill="#6EE7B7">With tanstack-query-nsh</text>
+    <rect x="768" y="79" width="154" height="22" rx="11" fill="#064E3B" fill-opacity="0.65" stroke="#34D399" stroke-opacity="0.55" stroke-width="1"/>
+    <text x="845" y="94" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="10.5" font-weight="600" fill="#A7F3D0">~15 declarative lines</text>
+
+    <!-- Row 1: Shared queryOptions + Surgical Signals -->
+    <rect x="506" y="114" width="416" height="52" rx="8" fill="#0F172A" fill-opacity="0.75" stroke="#10B981" stroke-opacity="0.35" stroke-width="1"/>
+    <text x="518" y="131" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, 'Liberation Sans', sans-serif" font-size="11.5" font-weight="700" fill="#A7F3D0">1. Typed queryOptions + Surgical Field Signals</text>
+    <rect x="518" y="138" width="72" height="20" rx="5" fill="#064E3B" stroke="#34D399" stroke-width="1"/>
+    <text x="554" y="152" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="10.5" fill="#A7F3D0">user()</text>
+    <rect x="600" y="138" width="142" height="20" rx="5" fill="#083344" stroke="#22D3EE" stroke-width="1"/>
+    <text x="671" y="152" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="10.5" fill="#A5F3FC">user.isFetching()</text>
+    <rect x="752" y="138" width="152" height="20" rx="5" fill="#1E293B" stroke="#38BDF8" stroke-width="1"/>
+    <text x="828" y="152" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="10.5" fill="#BAE6FD">DataTag&lt;Key, User&gt;</text>
+
+    <!-- Row 2: Auto AbortSignal + staleTime -->
+    <rect x="506" y="174" width="416" height="48" rx="8" fill="#0F172A" fill-opacity="0.75" stroke="#10B981" stroke-opacity="0.35" stroke-width="1"/>
+    <text x="518" y="192" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, 'Liberation Sans', sans-serif" font-size="11.5" font-weight="700" fill="#A7F3D0">2. Auto AbortSignal Cancellation &amp; staleTime SWR</text>
+    <text x="518" y="211" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#67E8F9">queryFn: ({ signal }) =&gt; ... // auto-abort &amp; cache</text>
+
+    <!-- Row 3: Deduplicated 1x GET via QueryCache -->
+    <rect x="506" y="230" width="416" height="72" rx="8" fill="#0F172A" fill-opacity="0.75" stroke="#10B981" stroke-opacity="0.35" stroke-width="1"/>
+    <text x="518" y="247" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, 'Liberation Sans', sans-serif" font-size="11.5" font-weight="700" fill="#A7F3D0">3. Deduplicated 1x GET via Shared QueryCache</text>
+
+    <rect x="518" y="255" width="132" height="19" rx="4" fill="#1E293B" stroke="#334155" stroke-width="1"/>
+    <text x="584" y="268" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="10" fill="#E2E8F0">&lt;HeaderAvatar /&gt;</text>
+    <rect x="518" y="278" width="132" height="19" rx="4" fill="#1E293B" stroke="#334155" stroke-width="1"/>
+    <text x="584" y="291" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="10" fill="#E2E8F0">&lt;ProfileCard /&gt;</text>
+
+    <!-- Converging paths into QueryCache -->
+    <path d="M650 264 L676 273 M650 287 L676 279" stroke="#22D3EE" stroke-width="1.5" stroke-linecap="round"/>
+    <rect x="676" y="260" width="96" height="32" rx="6" fill="#083344" stroke="#22D3EE" stroke-width="1.25"/>
+    <text x="724" y="280" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="10.5" font-weight="700" fill="#A5F3FC">QueryCache</text>
+
+    <!-- Single arrow to 1x GET -->
+    <line x1="772" y1="276" x2="797" y2="276" stroke="#34D399" stroke-width="1.75"/>
+    <polygon points="794,272 794,280 802,276" fill="#34D399"/>
+    <rect x="804" y="262" width="106" height="28" rx="14" fill="#064E3B" stroke="#34D399" stroke-width="1.25"/>
+    <text x="857" y="280" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="700" fill="#A7F3D0">1x GET</text>
+
+    <!-- Row 4: Declarative Cache Sync -->
+    <rect x="506" y="310" width="416" height="44" rx="8" fill="#0F172A" fill-opacity="0.75" stroke="#10B981" stroke-opacity="0.35" stroke-width="1"/>
+    <text x="518" y="327" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, 'Liberation Sans', sans-serif" font-size="11.5" font-weight="700" fill="#A7F3D0">4. Declarative Cache Sync &amp; Error Rollback</text>
+    <text x="518" y="344" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="10.5" fill="#67E8F9">invalidateQueries({ queryKey }) · setQueryData()</text>
+
+    <!-- Row 5: Auto installQueryRuntime() -->
+    <rect x="506" y="362" width="416" height="38" rx="8" fill="#0F172A" fill-opacity="0.75" stroke="#10B981" stroke-opacity="0.35" stroke-width="1"/>
+    <text x="518" y="378" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, 'Liberation Sans', sans-serif" font-size="11.5" font-weight="700" fill="#A7F3D0">5. Auto installQueryRuntime()</text>
+    <text x="518" y="393" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="10.5" fill="#67E8F9">lifecycle() + network() + batch() (Web &amp; LLRT)</text>
+  </g>
+</svg>

@@ -9,7 +9,7 @@
 <p align="center">
   <a href="https://www.npmjs.com/package/tanstack-query-nsh"><img alt="npm version" src="https://img.shields.io/npm/v/tanstack-query-nsh?style=flat-square&color=D94F30&labelColor=24292F" /></a>
   <a href="https://github.com/AkaraChen/tanstack-query-nsh/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/AkaraChen/tanstack-query-nsh/ci.yml?style=flat-square&label=CI&labelColor=24292F" /></a>
-  <img alt="nsh >=0.8.0" src="https://img.shields.io/badge/nsh-%3E%3D0.8.0-57606A?style=flat-square&labelColor=24292F" />
+  <a href="https://nsh.dev"><img alt="nsh 0.8.0+" src="https://img.shields.io/static/v1?label=nsh&message=0.8.0%2B&color=57606A&labelColor=24292F&style=flat-square" /></a>
   <img alt="TypeScript ESM" src="https://img.shields.io/badge/TypeScript-ESM-3178C6?style=flat-square&labelColor=24292F" />
   <a href="./LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-57606A?style=flat-square&labelColor=24292F" /></a>
 </p>

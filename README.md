@@ -18,10 +18,10 @@
   <strong>English</strong> · <a href="https://github.com/AkaraChen/tanstack-query-nsh/blob/main/README.zh-CN.md">简体中文</a>
 </p>
 
-Fine-grained [`@tanstack/query-core`](https://tanstack.com/query) v5 bindings for [Native Shell (`nsh`)](https://nsh.dev) across Web and LLRT native runtimes—aligned with [`@tanstack/solid-query`](https://tanstack.com/query/latest/docs/framework/solid/overview) v5 reactive thunks (`() => options`) and built around native `nsh` callable `Accessor` signals.
+Fine-grained [`@tanstack/query-core`](https://tanstack.com/query) v5 bindings for [Native Shell (`nsh`)](https://nsh.dev) across Web and QuickJS/LLRT native runtimes—aligned with [`@tanstack/solid-query`](https://tanstack.com/query/latest/docs/framework/solid/overview) v5 reactive thunks (`() => options`) and built around native `nsh` callable `Accessor` signals.
 
 - **Zero-`Proxy` callable `Accessor`s (`post()`, `post.isPending()`)**: Safe destructuring (`const { mutate, isPending } = useMutation(...)`) and lazy per-field `nsh` signal allocation paired with `observer.trackProp`.
-- **Automatic `nsh` runtime bridge**: `installQueryRuntime()` wires `batch`, `lifecycle()` focus refetching, `network().online` reconnect recovery, and `setIsServer(() => false)`—keeping `staleTime` and `gcTime` active even in windowless LLRT.
+- **Automatic `nsh` runtime bridge**: `installQueryRuntime()` wires `batch`, `lifecycle()` focus refetching, `network().online` reconnect recovery, and `setIsServer(() => false)`—keeping `staleTime` and `gcTime` active even in windowless QuickJS/LLRT native runtimes.
 - **Verified on real `nsh test` mounts**: Every pattern in these docs is typechecked (`nsh check && tsc --noEmit`) and exercised in [`test/docs-readme.test.tsx`](https://github.com/AkaraChen/tanstack-query-nsh/blob/main/test/docs-readme.test.tsx).
 
 ## Before vs. After

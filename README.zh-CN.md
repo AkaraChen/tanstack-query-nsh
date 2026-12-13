@@ -18,10 +18,10 @@
   <a href="./README.md">English</a> · <strong>简体中文</strong>
 </p>
 
-为 [Native Shell (`nsh`)](https://nsh.dev)（支持 Web 与 LLRT 原生运行时）打造的细粒度 [`@tanstack/query-core`](https://tanstack.com/query) v5 绑定库——在函数式选项参数（`() => options`）上与 [`@tanstack/solid-query`](https://tanstack.com/query/latest/docs/framework/solid/overview) v5 保持对齐，并基于 `nsh` 原生可调用 `Accessor` 信号实现。
+为 [Native Shell (`nsh`)](https://nsh.dev)（支持 Web 与 QuickJS/LLRT 原生运行时）打造的细粒度 [`@tanstack/query-core`](https://tanstack.com/query) v5 绑定库——在函数式选项参数（`() => options`）上与 [`@tanstack/solid-query`](https://tanstack.com/query/latest/docs/framework/solid/overview) v5 保持对齐，并基于 `nsh` 原生可调用 `Accessor` 信号实现。
 
 - **零 `Proxy` 可调用 `Accessor`（`post()`、`post.isPending()`）**：支持安全解构（`const { mutate, isPending } = useMutation(...)`），结合 `observer.trackProp` 按字段惰性分配 `nsh` 信号。
-- **自动接入 `nsh` 运行时桥接**：`installQueryRuntime()` 自动接线 `batch`、`lifecycle()` 聚焦刷新、`network().online` 重连恢复以及 `setIsServer(() => false)`——即使在无 `window` 对象的原生 LLRT 环境下 `staleTime` 与 `gcTime` 也能正常运行。
+- **自动接入 `nsh` 运行时桥接**：`installQueryRuntime()` 自动接线 `batch`、`lifecycle()` 聚焦刷新、`network().online` 重连恢复以及 `setIsServer(() => false)`——即使在无 `window` 对象的原生 QuickJS/LLRT 环境下 `staleTime` 与 `gcTime` 也能正常运行。
 - **全部模式均经真实 `nsh test` 挂载验证**：文档中的核心写法均通过 `nsh check && tsc --noEmit` 并在 [`test/docs-readme.test.tsx`](./test/docs-readme.test.tsx) 中挂载测试。
 
 ## 对比（Before vs. After）

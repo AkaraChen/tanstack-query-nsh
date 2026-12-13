@@ -52,17 +52,25 @@ jobs:
           fi
           bun -e '
             import { readFileSync } from "node:fs";
-            const md = readFileSync("README.md", "utf8");
-            if (/is(Pending|Loading|Error)\)\s*return|isSuccess\)\s*\{/.test(md)) {
-              throw new Error("README contains unsupported React early-return / isSuccess narrowing branch.");
-            }
-            const blocks = [...md.matchAll(/```tsx[\s\S]*?```/g)].map((m) => m[0]);
-            for (const b of blocks) {
-              if (/<(Suspense|Switch|Match|Show)\b/.test(b)) {
-                throw new Error("README tsx block uses non-nsh component: " + b.slice(0, 80));
+            for (const file of ["README.md", "README.zh-CN.md"]) {
+              const md = readFileSync(file, "utf8");
+              if (/is(Pending|Loading|Error)(\(\))?\)\s*return|isSuccess(\(\))?\)\s*\{/.test(md)) {
+                throw new Error(`${file} contains unsupported React early-return / isSuccess narrowing branch.`);
               }
+              const blocks = [...md.matchAll(/```tsx[\s\S]*?```/g)].map((m) => m[0]);
+              if (blocks.length === 0) {
+                throw new Error(`${file} contains zero tsx code blocks.`);
+              }
+              for (const b of blocks) {
+                if (/<(Suspense|Switch|Match|Show|For|Index)\b/.test(b)) {
+                  throw new Error(`${file} tsx block uses non-nsh component: ` + b.slice(0, 80));
+                }
+                if (/\bProxy\b/.test(b)) {
+                  throw new Error(`${file} tsx block references Proxy: ` + b.slice(0, 80));
+                }
+              }
+              console.log(`Verified ${blocks.length} ${file} tsx code blocks cleanly.`);
             }
-            console.log("Verified", blocks.length, "README tsx code blocks cleanly.");
           '
 
       - name: Typecheck (nsh check + tsc)

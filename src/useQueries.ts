@@ -16,11 +16,11 @@ import type {
   QueryObserverResult,
   ThrowOnError,
 } from "@tanstack/query-core";
-import { useQueryClientResolver } from "./QueryClientProvider";
-import { useIsRestoring } from "./isRestoring";
-import { createCallableFacade, createReactiveResult } from "./reactiveResult";
-import type { ReactiveResultController } from "./reactiveResult";
-import type { QueryOptions, UseQueryResult } from "./types";
+import { useQueryClientResolver } from "./QueryClientProvider.js";
+import { useIsRestoring } from "./isRestoring.js";
+import { createCallableFacade, createReactiveResult } from "./reactiveResult.js";
+import type { ReactiveResultController } from "./reactiveResult.js";
+import type { QueryOptions, UseQueryResult } from "./types.js";
 
 type UseQueryOptionsForUseQueries<
   TQueryFnData = unknown,

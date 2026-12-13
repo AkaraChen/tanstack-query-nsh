@@ -8,10 +8,10 @@ import type {
   QueryObserverOptions,
   QueryObserverResult,
 } from "@tanstack/query-core";
-import { useQueryClientResolver } from "./QueryClientProvider";
-import { useIsRestoring } from "./isRestoring";
-import { createReactiveResult } from "./reactiveResult";
-import type { UseBaseQueryOptions, UseBaseQueryResult } from "./types";
+import { useQueryClientResolver } from "./QueryClientProvider.js";
+import { useIsRestoring } from "./isRestoring.js";
+import { createReactiveResult } from "./reactiveResult.js";
+import type { UseBaseQueryOptions, UseBaseQueryResult } from "./types.js";
 
 /**
  * Creates a shared `@tanstack/query-core` observer subscription powering `useQuery`

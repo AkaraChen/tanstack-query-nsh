@@ -1,9 +1,9 @@
-import "./runtime";
+import "./runtime.js";
 
-import { useInfiniteQuery } from "./useInfiniteQuery";
-import { useMutation } from "./useMutation";
-import { useQueries } from "./useQueries";
-import { useQuery } from "./useQuery";
+import { useInfiniteQuery } from "./useInfiniteQuery.js";
+import { useMutation } from "./useMutation.js";
+import { useQueries } from "./useQueries.js";
+import { useQuery } from "./useQuery.js";
 
 export * from "@tanstack/query-core";
 
@@ -40,45 +40,45 @@ export type {
   DefinedUseBaseQueryResult as DefinedCreateBaseQueryResult,
   DefinedUseInfiniteQueryResult as DefinedCreateInfiniteQueryResult,
   DefinedUseQueryResult as DefinedCreateQueryResult,
-} from "./types";
+} from "./types.js";
 
-export { installQueryRuntime } from "./runtime";
+export { installQueryRuntime } from "./runtime.js";
 
-export { createBaseQuery, createBaseQuery as useBaseQuery } from "./createBaseQuery";
-export { useQuery } from "./useQuery";
+export { createBaseQuery, createBaseQuery as useBaseQuery } from "./createBaseQuery.js";
+export { useQuery } from "./useQuery.js";
 export const createQuery = useQuery;
-export { queryOptions } from "./queryOptions";
+export { queryOptions } from "./queryOptions.js";
 export type {
   DefinedInitialDataOptions,
   UndefinedInitialDataOptions,
-} from "./queryOptions";
+} from "./queryOptions.js";
 
 export {
   QueryClientContext,
   QueryClientProvider,
   useQueryClient,
-} from "./QueryClientProvider";
-export type { QueryClientProviderProps } from "./QueryClientProvider";
+} from "./QueryClientProvider.js";
+export type { QueryClientProviderProps } from "./QueryClientProvider.js";
 
-export { useIsFetching } from "./useIsFetching";
-export { useIsFetching as createIsFetching } from "./useIsFetching";
+export { useIsFetching } from "./useIsFetching.js";
+export { useIsFetching as createIsFetching } from "./useIsFetching.js";
 export { useInfiniteQuery };
 export const createInfiniteQuery = useInfiniteQuery;
-export { infiniteQueryOptions } from "./infiniteQueryOptions";
+export { infiniteQueryOptions } from "./infiniteQueryOptions.js";
 export type {
   DefinedInitialDataInfiniteOptions,
   UndefinedInitialDataInfiniteOptions,
-} from "./infiniteQueryOptions";
+} from "./infiniteQueryOptions.js";
 
-export { useMutation } from "./useMutation";
-export { mutationOptions } from "./mutationOptions";
+export { useMutation } from "./useMutation.js";
+export { mutationOptions } from "./mutationOptions.js";
 export const createMutation = useMutation;
-export { useIsMutating } from "./useIsMutating";
-export { useIsMutating as createIsMutating } from "./useIsMutating";
-export { useMutationState } from "./useMutationState";
-export type { MutationStateOptions } from "./useMutationState";
-export { useMutationState as createMutationState } from "./useMutationState";
-export { useQueries } from "./useQueries";
-export type { QueriesOptions, QueriesResults } from "./useQueries";
+export { useIsMutating } from "./useIsMutating.js";
+export { useIsMutating as createIsMutating } from "./useIsMutating.js";
+export { useMutationState } from "./useMutationState.js";
+export type { MutationStateOptions } from "./useMutationState.js";
+export { useMutationState as createMutationState } from "./useMutationState.js";
+export { useQueries } from "./useQueries.js";
+export type { QueriesOptions, QueriesResults } from "./useQueries.js";
 export const createQueries = useQueries;
-export { IsRestoringProvider, useIsRestoring } from "./isRestoring";
+export { IsRestoringProvider, useIsRestoring } from "./isRestoring.js";

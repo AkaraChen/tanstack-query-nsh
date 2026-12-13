@@ -6,7 +6,7 @@ import type {
   QueryKeyWithDataTag,
 } from "@tanstack/query-core";
 import type { Accessor } from "nsh";
-import type { QueryOptions } from "./types";
+import type { QueryOptions } from "./types.js";
 
 export type UndefinedInitialDataOptions<
   TQueryFnData = unknown,

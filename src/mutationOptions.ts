@@ -1,5 +1,5 @@
 import type { DefaultError, WithRequired } from "@tanstack/query-core";
-import type { MutationOptions } from "./types";
+import type { MutationOptions } from "./types.js";
 
 export function mutationOptions<
   TData = unknown,

@@ -6,7 +6,7 @@ import type {
   MutationState,
   QueryClient,
 } from "@tanstack/query-core";
-import { createCacheAccessor } from "./createCacheAccessor";
+import { createCacheAccessor } from "./createCacheAccessor.js";
 
 type MutationTypeFromResult<TResult> = [TResult] extends [
   MutationState<

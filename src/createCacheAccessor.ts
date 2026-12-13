@@ -2,7 +2,7 @@ import { notifyManager } from "@tanstack/query-core";
 import { cleanup, effect, signal, untracked } from "nsh";
 import type { Accessor } from "nsh";
 import type { QueryClient } from "@tanstack/query-core";
-import { useQueryClientResolver } from "./QueryClientProvider";
+import { useQueryClientResolver } from "./QueryClientProvider.js";
 
 interface SubscribableCache {
   subscribe(listener: () => void): () => void;

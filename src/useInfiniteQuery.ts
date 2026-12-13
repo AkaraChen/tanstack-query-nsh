@@ -7,16 +7,16 @@ import type {
   QueryKey,
   QueryObserver,
 } from "@tanstack/query-core";
-import { createBaseQuery } from "./createBaseQuery";
+import { createBaseQuery } from "./createBaseQuery.js";
 import type {
   DefinedInitialDataInfiniteOptions,
   UndefinedInitialDataInfiniteOptions,
-} from "./infiniteQueryOptions";
+} from "./infiniteQueryOptions.js";
 import type {
   DefinedUseInfiniteQueryResult,
   UseInfiniteQueryOptions,
   UseInfiniteQueryResult,
-} from "./types";
+} from "./types.js";
 
 /** Subscribes to an infinite query sharing `createBaseQuery` and `defaultQueryOptions`. */
 export function useInfiniteQuery<

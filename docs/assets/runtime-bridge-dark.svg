@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 244" width="840" height="244" role="img" aria-labelledby="title desc">
+  <title id="title">tanstack-query-nsh Runtime Bridge (Dark)</title>
+  <desc id="desc">Diagram showing installQueryRuntime bridging nsh batch, lifecycle, network, and windowless LLRT runtime signals into TanStack Query Core managers.</desc>
+  <defs>
+    <style>
+      .label { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10px; font-weight: 600; letter-spacing: 0.08em; fill: #8B949E; }
+      .sub { font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif; font-size: 10.5px; fill: #8B949E; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; fill: #E6EDF3; }
+      .accent { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; font-weight: 600; fill: #F06449; }
+      .caption { font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif; font-size: 11px; fill: #8B949E; }
+    </style>
+  </defs>
+
+  <!-- Column headers -->
+  <text x="16" y="24" class="label">NSH RUNTIME (WEB &amp; LLRT)</text>
+  <text x="420" y="24" text-anchor="middle" class="label">AUTO BRIDGE</text>
+  <text x="556" y="24" class="label">@TANSTACK/QUERY-CORE</text>
+
+  <!-- Left column boxes -->
+  <rect x="16" y="38" width="264" height="36" rx="2" style="fill:none;stroke:#30363D;stroke-width:1" />
+  <text x="30" y="60" class="mono">batch(fn)</text>
+  <text x="116" y="60" class="sub">atomic signal flush</text>
+
+  <rect x="16" y="84" width="264" height="36" rx="2" style="fill:none;stroke:#30363D;stroke-width:1" />
+  <text x="30" y="106" class="mono">lifecycle()</text>
+  <text x="116" y="106" class="sub">'active' focus events</text>
+
+  <rect x="16" y="130" width="264" height="36" rx="2" style="fill:none;stroke:#30363D;stroke-width:1" />
+  <text x="30" y="152" class="mono">network().online</text>
+  <text x="156" y="152" class="sub">reconnect recovery</text>
+
+  <rect x="16" y="176" width="264" height="36" rx="2" style="fill:none;stroke:#30363D;stroke-width:1" />
+  <text x="30" y="198" class="mono">typeof window === 'undefined'</text>
+
+  <!-- Center bridge -->
+  <rect x="336" y="38" width="168" height="174" rx="2" style="fill:#F06449;fill-opacity:0.07;stroke:#F06449;stroke-width:1" />
+  <text x="420" y="116" text-anchor="middle" class="accent">installQueryRuntime()</text>
+  <text x="420" y="136" text-anchor="middle" class="sub">idempotent · auto on import</text>
+
+  <!-- Right column boxes -->
+  <rect x="556" y="38" width="268" height="36" rx="2" style="fill:none;stroke:#30363D;stroke-width:1" />
+  <text x="570" y="60" class="mono">notifyManager.setBatchNotify</text>
+
+  <rect x="556" y="84" width="268" height="36" rx="2" style="fill:none;stroke:#30363D;stroke-width:1" />
+  <text x="570" y="106" class="mono">focusManager.setEventListener</text>
+
+  <rect x="556" y="130" width="268" height="36" rx="2" style="fill:none;stroke:#30363D;stroke-width:1" />
+  <text x="570" y="152" class="mono">onlineManager.setEventListener</text>
+
+  <rect x="556" y="176" width="268" height="36" rx="2" style="fill:none;stroke:#30363D;stroke-width:1" />
+  <text x="570" y="198" class="mono">setIsServer(() =&gt; false)</text>
+
+  <!-- Hairline connections with inline arrowheads -->
+  <line x1="280" y1="56" x2="336" y2="56" style="stroke:#6E7681;stroke-width:1" />
+  <line x1="504" y1="56" x2="553" y2="56" style="stroke:#6E7681;stroke-width:1" />
+  <path d="M 548 52 L 554 56 L 548 60" style="fill:none;stroke:#6E7681;stroke-width:1;stroke-linecap:round;stroke-linejoin:round" />
+
+  <line x1="280" y1="102" x2="336" y2="102" style="stroke:#6E7681;stroke-width:1" />
+  <line x1="504" y1="102" x2="553" y2="102" style="stroke:#6E7681;stroke-width:1" />
+  <path d="M 548 98 L 554 102 L 548 106" style="fill:none;stroke:#6E7681;stroke-width:1;stroke-linecap:round;stroke-linejoin:round" />
+
+  <line x1="280" y1="148" x2="336" y2="148" style="stroke:#6E7681;stroke-width:1" />
+  <line x1="504" y1="148" x2="553" y2="148" style="stroke:#6E7681;stroke-width:1" />
+  <path d="M 548 144 L 554 148 L 548 152" style="fill:none;stroke:#6E7681;stroke-width:1;stroke-linecap:round;stroke-linejoin:round" />
+
+  <line x1="280" y1="194" x2="336" y2="194" style="stroke:#6E7681;stroke-width:1" />
+  <line x1="504" y1="194" x2="553" y2="194" style="stroke:#6E7681;stroke-width:1" />
+  <path d="M 548 190 L 554 194 L 548 198" style="fill:none;stroke:#6E7681;stroke-width:1;stroke-linecap:round;stroke-linejoin:round" />
+
+  <!-- Footer caption -->
+  <text x="420" y="234" text-anchor="middle" class="caption">Keeps staleTime, gcTime, focus refetching, and reconnect recovery active even in windowless LLRT.</text>
+</svg>

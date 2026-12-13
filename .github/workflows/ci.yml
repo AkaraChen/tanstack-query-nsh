@@ -39,7 +39,7 @@ jobs:
       - name: Build package
         run: bun run build
 
-      - name: Verify zero Proxy and README guard (Linux)
+      - name: Verify zero Proxy, docs links, tsx rules, and SVG XML (Linux)
         if: matrix.os == 'ubuntu-latest'
         run: |
           if grep -rnE 'nsh-peer|\.nsh' dist/; then
@@ -51,16 +51,34 @@ jobs:
             exit 1
           fi
           bun -e '
-            import { readFileSync } from "node:fs";
-            for (const file of ["README.md", "README.zh-CN.md"]) {
+            import { existsSync, readFileSync } from "node:fs";
+            import { dirname, resolve } from "node:path";
+
+            const mdFiles = [
+              ...new Bun.Glob("README*.md").scanSync("."),
+              ...new Bun.Glob("docs/**/*.md").scanSync("."),
+            ].sort();
+
+            if (mdFiles.length < 20) {
+              throw new Error(`Expected >= 20 docs markdown files, found ${mdFiles.length}`);
+            }
+
+            let totalBlocks = 0;
+            let totalLinks = 0;
+
+            for (const file of mdFiles) {
               const md = readFileSync(file, "utf8");
+
               if (/is(Pending|Loading|Error)(\(\))?\)\s*return|isSuccess(\(\))?\)\s*\{/.test(md)) {
                 throw new Error(`${file} contains unsupported React early-return / isSuccess narrowing branch.`);
               }
+
               const blocks = [...md.matchAll(/```tsx[\s\S]*?```/g)].map((m) => m[0]);
-              if (blocks.length === 0) {
+              const requiresTsx = /^README(\.zh-CN)?\.md$/.test(file) || file.includes("/cookbook/");
+              if (requiresTsx && blocks.length === 0) {
                 throw new Error(`${file} contains zero tsx code blocks.`);
               }
+
               for (const b of blocks) {
                 if (/<(Suspense|Switch|Match|Show|For|Index)\b/.test(b)) {
                   throw new Error(`${file} tsx block uses non-nsh component: ` + b.slice(0, 80));
@@ -69,8 +87,42 @@ jobs:
                   throw new Error(`${file} tsx block references Proxy: ` + b.slice(0, 80));
                 }
               }
-              console.log(`Verified ${blocks.length} ${file} tsx code blocks cleanly.`);
+              totalBlocks += blocks.length;
+
+              // Strip fenced code blocks before validating relative links and HTML asset refs
+              const prose = md.replace(/```[\s\S]*?```/g, "");
+              const refs = [
+                ...[...prose.matchAll(/!?\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)].map((m) => m[1]),
+                ...[...prose.matchAll(/\b(?:src|srcset|href)="([^"]+)"/g)].map((m) => m[1]),
+              ];
+
+              for (const raw of refs) {
+                if (/^(https?:|mailto:|#)/.test(raw)) continue;
+                const clean = raw.split("#")[0].split("?")[0];
+                if (!clean) continue;
+                const target = resolve(dirname(file), clean);
+                if (!existsSync(target)) {
+                  throw new Error(`${file} has broken relative link/asset: ${raw} -> ${target}`);
+                }
+                totalLinks++;
+              }
             }
+
+            console.log(`Verified ${mdFiles.length} markdown files, ${totalBlocks} tsx blocks, and ${totalLinks} relative links/assets cleanly.`);
+          '
+          python3 -c '
+            import glob, sys, xml.etree.ElementTree as ET
+            svgs = sorted(glob.glob("docs/**/*.svg", recursive=True))
+            if not svgs:
+                sys.exit("No SVG assets found under docs/")
+            for path in svgs:
+                tree = ET.parse(path)
+                root = tree.getroot()
+                if not root.tag.endswith("svg"):
+                    sys.exit(f"{path}: root tag is not <svg>")
+                if "viewBox" not in root.attrib:
+                    sys.exit(f"{path}: missing viewBox attribute")
+            print(f"Verified {len(svgs)} SVG files are well-formed XML.")
           '
 
       - name: Typecheck (nsh check + tsc)

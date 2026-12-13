@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 268" width="860" height="268" role="img" aria-labelledby="title desc">
+  <title id="title">tanstack-query-nsh Zero-Proxy Lazy Signal Architecture (Light)</title>
+  <desc id="desc">Diagram showing QueryObserver feeding createReactiveResult, which lazily allocates per-field nsh signals only for accessed properties while leaving unaccessed fields untracked.</desc>
+  <defs>
+    <style>
+      .label { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10px; font-weight: 600; letter-spacing: 0.08em; fill: #57606A; }
+      .title { font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif; font-size: 13.5px; font-weight: 600; fill: #1F2328; }
+      .sub { font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif; font-size: 10.5px; fill: #57606A; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; fill: #1F2328; }
+      .mono-muted { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; fill: #8C959F; }
+      .caption { font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif; font-size: 11px; fill: #57606A; }
+      .tag-accent { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10.5px; font-weight: 600; fill: #D94F30; }
+      .tag-muted { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10.5px; fill: #8C959F; }
+    </style>
+  </defs>
+
+  <!-- Column headers -->
+  <text x="16" y="24" class="label">01 · QUERY CORE</text>
+  <text x="256" y="24" class="label">02 · ZERO-PROXY FACADE</text>
+  <text x="516" y="24" class="label">03 · LAZY NSH SIGNALS</text>
+
+  <!-- Col 1: QueryObserver -->
+  <rect x="16" y="38" width="192" height="190" rx="2" style="fill:none;stroke:#D0D7DE;stroke-width:1" />
+  <text x="32" y="64" class="title">QueryObserver</text>
+  <text x="32" y="81" class="sub">@tanstack/query-core</text>
+  <line x1="16" y1="96" x2="208" y2="96" style="stroke:#D0D7DE;stroke-width:1" />
+
+  <circle cx="36" cy="118" r="2.5" style="fill:#D94F30" />
+  <text x="48" y="122" class="mono">trackProp('data')</text>
+
+  <circle cx="36" cy="144" r="2.5" style="fill:#57606A" />
+  <text x="48" y="148" class="mono">trackProp('isFetching')</text>
+
+  <circle cx="36" cy="170" r="2.5" style="fill:none;stroke:#8C959F;stroke-width:1" />
+  <text x="48" y="174" class="mono-muted">structuralSharing</text>
+
+  <circle cx="36" cy="196" r="2.5" style="fill:none;stroke:#8C959F;stroke-width:1" />
+  <text x="48" y="200" class="mono-muted">QueryCache dedupe</text>
+
+  <!-- Connector Col 1 -> Col 2 -->
+  <line x1="208" y1="133" x2="253" y2="133" style="stroke:#8C959F;stroke-width:1" />
+  <path d="M 248 129 L 254 133 L 248 137" style="fill:none;stroke:#8C959F;stroke-width:1;stroke-linecap:round;stroke-linejoin:round" />
+
+  <!-- Col 2: createReactiveResult -->
+  <rect x="256" y="38" width="210" height="190" rx="2" style="fill:none;stroke:#8C959F;stroke-width:1" />
+  <text x="272" y="64" class="title">createReactiveResult</text>
+  <text x="272" y="81" class="sub">Callable Accessor facade</text>
+  <line x1="256" y1="96" x2="466" y2="96" style="stroke:#D0D7DE;stroke-width:1" />
+
+  <text x="272" y="122" class="mono">post() === post.data()</text>
+  <text x="272" y="148" class="mono">batch() + Object.is</text>
+  <text x="272" y="174" class="mono">Safe destructuring</text>
+
+  <line x1="256" y1="194" x2="466" y2="194" style="stroke:#D0D7DE;stroke-width:1" />
+  <text x="272" y="215" class="mono-muted">0 Proxy · bound accessors</text>
+
+  <!-- Connectors Col 2 -> Col 3 -->
+  <path d="M 466 110 L 490 110 L 490 65 L 513 65" style="fill:none;stroke:#D94F30;stroke-width:1" />
+  <path d="M 508 61 L 514 65 L 508 69" style="fill:none;stroke:#D94F30;stroke-width:1;stroke-linecap:round;stroke-linejoin:round" />
+
+  <line x1="466" y1="133" x2="513" y2="133" style="stroke:#8C959F;stroke-width:1" />
+  <path d="M 508 129 L 514 133 L 508 137" style="fill:none;stroke:#8C959F;stroke-width:1;stroke-linecap:round;stroke-linejoin:round" />
+
+  <path d="M 466 156 L 490 156 L 490 201 L 514 201" style="fill:none;stroke:#D0D7DE;stroke-width:1;stroke-dasharray:3,3" />
+
+  <!-- Track A: Active data signal -->
+  <rect x="516" y="38" width="328" height="54" rx="2" style="fill:#D94F30;fill-opacity:0.04;stroke:#D94F30;stroke-width:1" />
+  <text x="530" y="60" class="mono">post()</text>
+  <text x="590" y="60" class="tag-accent">signal&lt;TData&gt;</text>
+  <text x="712" y="60" class="mono">&lt;If when={post()}&gt;</text>
+  <text x="530" y="79" class="sub">Allocated on first call · updates on data change</text>
+
+  <!-- Track B: Isolated status signal -->
+  <rect x="516" y="106" width="328" height="54" rx="2" style="fill:none;stroke:#D0D7DE;stroke-width:1" />
+  <text x="530" y="128" class="mono">post.isFetching()</text>
+  <text x="668" y="128" class="mono-muted">signal&lt;boolean&gt;</text>
+  <text x="530" y="147" class="sub">Isolated · background refetch skips post()</text>
+
+  <!-- Track C: Unaccessed fields -->
+  <rect x="516" y="174" width="328" height="54" rx="2" style="fill:none;stroke:#D0D7DE;stroke-width:1;stroke-dasharray:4,4" />
+  <text x="530" y="196" class="mono-muted">dataUpdatedAt() · failureCount() ...</text>
+  <text x="530" y="215" class="tag-muted">0 signals allocated · never registered in trackProp</text>
+
+  <!-- Footer caption -->
+  <text x="430" y="256" text-anchor="middle" class="caption">Lazy per-field nsh signals paired with observer.trackProp — surgical updates without Proxy.</text>
+</svg>

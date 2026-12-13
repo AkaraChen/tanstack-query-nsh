@@ -1,8 +1,8 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/hero-banner-dark.png" />
-    <source media="(prefers-color-scheme: light)" srcset="./docs/assets/hero-banner-light.png" />
-    <img alt="tanstack-query-nsh — Fine-grained TanStack Query v5 for Native Shell" src="./docs/assets/hero-banner-light.png" width="840" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/AkaraChen/tanstack-query-nsh/main/docs/assets/hero-banner-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/AkaraChen/tanstack-query-nsh/main/docs/assets/hero-banner-light.png" />
+    <img alt="tanstack-query-nsh — Fine-grained TanStack Query v5 for Native Shell" src="https://raw.githubusercontent.com/AkaraChen/tanstack-query-nsh/main/docs/assets/hero-banner-light.png" width="840" />
   </picture>
 </p>
 
@@ -11,18 +11,18 @@
   <a href="https://github.com/AkaraChen/tanstack-query-nsh/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/AkaraChen/tanstack-query-nsh/ci.yml?style=flat-square&label=CI&labelColor=24292F" /></a>
   <a href="https://nsh.dev"><img alt="nsh 0.8.0+" src="https://img.shields.io/static/v1?label=nsh&message=0.8.0%2B&color=57606A&labelColor=24292F&style=flat-square" /></a>
   <img alt="TypeScript ESM" src="https://img.shields.io/badge/TypeScript-ESM-3178C6?style=flat-square&labelColor=24292F" />
-  <a href="./LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-57606A?style=flat-square&labelColor=24292F" /></a>
+  <a href="https://github.com/AkaraChen/tanstack-query-nsh/blob/main/LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-57606A?style=flat-square&labelColor=24292F" /></a>
 </p>
 
 <p align="center">
-  <strong>English</strong> · <a href="./README.zh-CN.md">简体中文</a>
+  <strong>English</strong> · <a href="https://github.com/AkaraChen/tanstack-query-nsh/blob/main/README.zh-CN.md">简体中文</a>
 </p>
 
 Fine-grained [`@tanstack/query-core`](https://tanstack.com/query) v5 bindings for [Native Shell (`nsh`)](https://nsh.dev) across Web and LLRT native runtimes—aligned with [`@tanstack/solid-query`](https://tanstack.com/query/latest/docs/framework/solid/overview) v5 reactive thunks (`() => options`) and built around native `nsh` callable `Accessor` signals.
 
 - **Zero-`Proxy` callable `Accessor`s (`post()`, `post.isPending()`)**: Safe destructuring (`const { mutate, isPending } = useMutation(...)`) and lazy per-field `nsh` signal allocation paired with `observer.trackProp`.
 - **Automatic `nsh` runtime bridge**: `installQueryRuntime()` wires `batch`, `lifecycle()` focus refetching, `network().online` reconnect recovery, and `setIsServer(() => false)`—keeping `staleTime` and `gcTime` active even in windowless LLRT.
-- **Verified on real `nsh test` mounts**: Every pattern in these docs is typechecked (`nsh check && tsc --noEmit`) and exercised in [`test/docs-readme.test.tsx`](./test/docs-readme.test.tsx).
+- **Verified on real `nsh test` mounts**: Every pattern in these docs is typechecked (`nsh check && tsc --noEmit`) and exercised in [`test/docs-readme.test.tsx`](https://github.com/AkaraChen/tanstack-query-nsh/blob/main/test/docs-readme.test.tsx).
 
 ## Before vs. After
 
@@ -156,27 +156,27 @@ mount(App);
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/architecture-zero-proxy-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="./docs/assets/architecture-zero-proxy-light.svg" />
-    <img alt="Zero-Proxy Lazy Signal Architecture" src="./docs/assets/architecture-zero-proxy-light.svg" width="840" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/AkaraChen/tanstack-query-nsh/main/docs/assets/architecture-zero-proxy-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/AkaraChen/tanstack-query-nsh/main/docs/assets/architecture-zero-proxy-light.svg" />
+    <img alt="Zero-Proxy Lazy Signal Architecture" src="https://raw.githubusercontent.com/AkaraChen/tanstack-query-nsh/main/docs/assets/architecture-zero-proxy-light.svg" width="840" />
   </picture>
 </p>
 
-`createReactiveResult` allocates an `nsh` signal only for fields your component actually calls and batches observer updates with per-field `Object.is` checks—zero `Proxy` traps, zero wasted subscriptions. See [Architecture & Parity](./docs/architecture-and-parity.md) for the runtime bridge diagram and full `@tanstack/solid-query` v5 parity table.
+`createReactiveResult` allocates an `nsh` signal only for fields your component actually calls and batches observer updates with per-field `Object.is` checks—zero `Proxy` traps, zero wasted subscriptions. See [Architecture & Parity](https://github.com/AkaraChen/tanstack-query-nsh/blob/main/docs/architecture-and-parity.md) for the runtime bridge diagram and full `@tanstack/solid-query` v5 parity table.
 
 ## Documentation & Cookbook
 
 | Guide | Topics Covered |
 | --- | --- |
-| [01 · Shared `queryOptions`](./docs/cookbook/01-shared-query-options.md) | Zero-fetch sibling deduplication & `DataTag` cache type inference |
-| [02 · Flicker-Free Filtering](./docs/cookbook/02-keep-previous-data.md) | Tab/search switching with `keepPreviousData` & automatic `AbortSignal` |
-| [03 · Optimistic Mutations](./docs/cookbook/03-optimistic-mutations.md) | Destructured `useMutation`, `setQueryData`, and automatic error rollback |
-| [04 · Dependent Queries](./docs/cookbook/04-dependent-queries.md) | Chained fetches with `skipToken` without nested `effect()` waterfalls |
-| [05 · Infinite Feeds](./docs/cookbook/05-infinite-feeds.md) | `infiniteQueryOptions` + `useInfiniteQuery` with virtualized `<List>` |
-| [06 · Parallel & Global Sync](./docs/cookbook/06-parallel-and-global-sync.md) | `useQueries` `combine` structural sharing, `useIsFetching`, `useMutationState` |
-| [07 · Error Recovery & Falsy Data](./docs/cookbook/07-error-boundary-and-falsy-data.md) | `<ErrorBoundary>` + `throwOnError` and gating `0` / `""` / `false` |
-| [Architecture & Parity](./docs/architecture-and-parity.md) | Zero-`Proxy` design, `installQueryRuntime` bridge, Solid Query v5 parity |
-| [API Reference](./docs/api-reference.md) | Complete index of hooks, providers, option factories, and core re-exports |
+| [01 · Shared `queryOptions`](https://github.com/AkaraChen/tanstack-query-nsh/blob/main/docs/cookbook/01-shared-query-options.md) | Zero-fetch sibling deduplication & `DataTag` cache type inference |
+| [02 · Flicker-Free Filtering](https://github.com/AkaraChen/tanstack-query-nsh/blob/main/docs/cookbook/02-keep-previous-data.md) | Tab/search switching with `keepPreviousData` & automatic `AbortSignal` |
+| [03 · Optimistic Mutations](https://github.com/AkaraChen/tanstack-query-nsh/blob/main/docs/cookbook/03-optimistic-mutations.md) | Destructured `useMutation`, `setQueryData`, and automatic error rollback |
+| [04 · Dependent Queries](https://github.com/AkaraChen/tanstack-query-nsh/blob/main/docs/cookbook/04-dependent-queries.md) | Chained fetches with `skipToken` without nested `effect()` waterfalls |
+| [05 · Infinite Feeds](https://github.com/AkaraChen/tanstack-query-nsh/blob/main/docs/cookbook/05-infinite-feeds.md) | `infiniteQueryOptions` + `useInfiniteQuery` with virtualized `<List>` |
+| [06 · Parallel & Global Sync](https://github.com/AkaraChen/tanstack-query-nsh/blob/main/docs/cookbook/06-parallel-and-global-sync.md) | `useQueries` `combine` structural sharing, `useIsFetching`, `useMutationState` |
+| [07 · Error Recovery & Falsy Data](https://github.com/AkaraChen/tanstack-query-nsh/blob/main/docs/cookbook/07-error-boundary-and-falsy-data.md) | `<ErrorBoundary>` + `throwOnError` and gating `0` / `""` / `false` |
+| [Architecture & Parity](https://github.com/AkaraChen/tanstack-query-nsh/blob/main/docs/architecture-and-parity.md) | Zero-`Proxy` design, `installQueryRuntime` bridge, Solid Query v5 parity |
+| [API Reference](https://github.com/AkaraChen/tanstack-query-nsh/blob/main/docs/api-reference.md) | Complete index of hooks, providers, option factories, and core re-exports |
 
 ## Development & License
 
@@ -184,4 +184,4 @@ mount(App);
 bun install --frozen-lockfile && bun run check && bun run smoke:dist
 ```
 
-Licensed under [MIT](./LICENSE).
+Licensed under [MIT](https://github.com/AkaraChen/tanstack-query-nsh/blob/main/LICENSE).

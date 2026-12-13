@@ -5,6 +5,11 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Run npm publish with --dry-run (required when ref is not a v* tag)"
+        type: boolean
+        default: true
 
 concurrency:
   group: release-publish
@@ -49,14 +54,32 @@ jobs:
         with:
           version: "0.8.0"
 
-      - name: Guard clean tree, tag version match, and npm registry uniqueness
+      - name: Guard clean tree, tag version match, dist-tag, and npm registry uniqueness
+        id: release_meta
         env:
+          EVENT_NAME: ${{ github.event_name }}
           REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
         run: |
           if [[ -n "$(git status --porcelain)" ]]; then
             echo "::error::Working tree must be clean before release checks."
             git status --porcelain
+            exit 1
+          fi
+
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            if [[ "$INPUT_DRY_RUN" == "false" ]]; then
+              dry_run="false"
+            else
+              dry_run="true"
+            fi
+          else
+            dry_run="false"
+          fi
+
+          if [[ "$dry_run" != "true" && "$REF_TYPE" != "tag" ]]; then
+            echo "::error::Refusing live npm publish from non-tag ref (${REF_TYPE}:${REF_NAME}). Push a v* tag for live releases, or run workflow_dispatch with dry_run=true."
             exit 1
           fi
 
@@ -73,6 +96,40 @@ jobs:
             echo "::error::Tag ${REF_NAME} does not match package.json version v${pkg_version}."
             exit 1
           fi
+
+          npm_root_g=$(npm root -g)
+          npm_dist_tag=$(node -e '
+            const path = require("node:path");
+            const semver = require(path.join(process.argv[1], "npm/node_modules/semver"));
+            const version = process.argv[2];
+            const parsed = semver.parse(version);
+            if (!parsed) {
+              console.error(`::error::Invalid SemVer version in package.json: ${version}`);
+              process.exit(1);
+            }
+            if (parsed.prerelease.length === 0) {
+              process.stdout.write("");
+              process.exit(0);
+            }
+            const channel = String(parsed.prerelease[0]);
+            if (!/^[A-Za-z][A-Za-z0-9._-]*$/.test(channel) || semver.validRange(channel)) {
+              console.error(
+                `::error::Invalid prerelease dist-tag channel "${channel}" derived from version "${version}" (must match /^[A-Za-z][A-Za-z0-9._-]*$/ and not be a valid SemVer range).`
+              );
+              process.exit(1);
+            }
+            process.stdout.write(channel);
+          ' "$npm_root_g" "$pkg_version")
+
+          if [[ -n "$npm_dist_tag" ]]; then
+            echo "Derived prerelease npm dist-tag '${npm_dist_tag}' from version ${pkg_version} (dry_run=${dry_run})."
+          else
+            echo "Stable version ${pkg_version}: using npm default dist-tag 'latest' (dry_run=${dry_run})."
+          fi
+          {
+            echo "npm_dist_tag=${npm_dist_tag}"
+            echo "dry_run=${dry_run}"
+          } >> "$GITHUB_OUTPUT"
 
           set +e
           view_out=$(npm view "${pkg_name}@${pkg_version}" version 2>&1)
@@ -119,4 +176,22 @@ jobs:
           fi
 
       - name: Publish to npm with OIDC provenance
-        run: npm publish --access public --provenance
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          NPM_DIST_TAG: ${{ steps.release_meta.outputs.npm_dist_tag }}
+          DRY_RUN: ${{ steps.release_meta.outputs.dry_run }}
+        run: |
+          if [[ "$DRY_RUN" != "true" && "$REF_TYPE" != "tag" ]]; then
+            echo "::error::Refusing live npm publish from non-tag ref (${REF_TYPE}:${REF_NAME})."
+            exit 1
+          fi
+          publish_args=(--access public --provenance)
+          if [[ -n "$NPM_DIST_TAG" ]]; then
+            publish_args+=(--tag "$NPM_DIST_TAG")
+          fi
+          if [[ "$DRY_RUN" == "true" ]]; then
+            publish_args+=(--dry-run)
+          fi
+          echo "Running: npm publish ${publish_args[*]}"
+          npm publish "${publish_args[@]}"

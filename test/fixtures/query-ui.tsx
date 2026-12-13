@@ -104,6 +104,38 @@ function ThrowProbe(props: {
   return <Text>throwQuery:{q() ?? "loading"}</Text>;
 }
 
+function QueriesThrowProbe(props: {
+  shouldFail: () => boolean;
+  trigger: () => number;
+}) {
+  const queries = createQueries(() => ({
+    queries: [
+      {
+        queryKey: ["queries-throw-ok", props.trigger()],
+        queryFn: async () => "slot-ok",
+        throwOnError: false,
+      },
+      {
+        queryKey: ["queries-throw-fail", props.trigger()],
+        queryFn: async () => {
+          if (props.shouldFail()) {
+            throw new Error("queries-boom");
+          }
+          return "slot-recovered";
+        },
+        throwOnError: (err: unknown) =>
+          err instanceof Error && err.message === "queries-boom",
+      },
+    ],
+  }));
+
+  return (
+    <Text>
+      throwQueries:{queries()[0]?.() ?? "loading"}+{queries()[1]?.() ?? "loading"}
+    </Text>
+  );
+}
+
 function MutationThrowProbe() {
   const m = createMutation(() => ({
     mutationFn: async () => {
@@ -134,6 +166,8 @@ function InnerFixture(props: {
   const extraIds = signal<number[]>([1, 2]);
   const throwMode = signal(false);
   const throwTick = signal(0);
+  const queriesThrowMode = signal(false);
+  const queriesThrowTick = signal(0);
   const optimisticItem = signal("initial-name");
   const mutDeferred = signal<Deferred<string> | null>(null);
   const showRestoredProbe = signal(false);
@@ -275,6 +309,25 @@ function InnerFixture(props: {
 
       <ErrorBoundary
         fallback={(err, reset) => (
+          <Text
+            onPress={() => {
+              queriesThrowMode.set(false);
+              queriesThrowTick.update((n) => n + 1);
+              reset();
+            }}
+          >
+            queriesBoundary:{err instanceof Error ? err.message : String(err)}
+          </Text>
+        )}
+      >
+        <QueriesThrowProbe
+          shouldFail={queriesThrowMode}
+          trigger={queriesThrowTick}
+        />
+      </ErrorBoundary>
+
+      <ErrorBoundary
+        fallback={(err, reset) => (
           <Text onPress={reset}>
             mutBoundary:{err instanceof Error ? err.message : String(err)}
           </Text>
@@ -312,6 +365,14 @@ function InnerFixture(props: {
         }}
       >
         Trigger query error
+      </Text>
+      <Text
+        onPress={() => {
+          queriesThrowMode.set(true);
+          queriesThrowTick.update((n) => n + 1);
+        }}
+      >
+        Trigger queries error
       </Text>
       <Text
         onPress={() => {

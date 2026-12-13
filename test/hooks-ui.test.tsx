@@ -89,11 +89,17 @@ test("useInfiniteQuery, useQueries, useMutation, useMutationState, ErrorBoundary
   await app.press("text:Finish restore");
   await app.waitFor("text:restored:val:restored-item");
 
-  // ErrorBoundary catches throwOnError on both query and mutation.
+  // ErrorBoundary catches throwOnError on query, useQueries, and mutation.
   await app.press("text:Trigger query error");
   await app.waitFor("text:queryBoundary:query-boom");
   await app.press("text:queryBoundary:query-boom");
   await app.waitFor("text:throwQuery:safe-ok");
+
+  await app.waitFor("text:throwQueries:slot-ok+slot-recovered");
+  await app.press("text:Trigger queries error");
+  await app.waitFor("text:queriesBoundary:queries-boom");
+  await app.press("text:queriesBoundary:queries-boom");
+  await app.waitFor("text:throwQueries:slot-ok+slot-recovered");
 
   await app.press("text:Trigger throwing mutation");
   await app.waitFor("text:mutBoundary:mutation-boom");

@@ -2,6 +2,7 @@ import {
   QueriesObserver,
   notifyManager,
   replaceEqualDeep,
+  shouldThrowError,
 } from "@tanstack/query-core";
 import { cleanup, effect, signal, untracked } from "nsh";
 import type { Accessor, Signal } from "nsh";
@@ -177,14 +178,14 @@ export function useQueries<
   let activeClient = untracked(resolveClient);
   const initialInput = untracked(queriesOptions);
   let lastCombine = initialInput.combine;
-  let lastDefaulted = defaultQueries(
+  const initialDefaulted = defaultQueries(
     activeClient,
     initialInput.queries,
     untracked(isRestoring),
   );
-  let observer = new QueriesObserver(activeClient, lastDefaulted);
+  let observer = new QueriesObserver(activeClient, initialDefaulted);
   let latestRaw: readonly QueryObserverResult[] = observer.getOptimisticResult(
-    lastDefaulted,
+    initialDefaulted,
     undefined,
   )[0];
 
@@ -307,22 +308,63 @@ export function useQueries<
     }
   };
 
+  let pendingError: { value: unknown } | undefined;
+  let throwTick: Signal<number> | undefined;
+
+  const findErrorToThrow = (
+    results: readonly QueryObserverResult[],
+    restoring: boolean,
+  ): { value: unknown } | undefined => {
+    if (restoring) return undefined;
+    const observers = observer.getObservers();
+    for (let i = 0; i < results.length; i += 1) {
+      const res = results[i]!;
+      const slotObserver = observers[i];
+      if (
+        res.isError &&
+        !res.isFetching &&
+        slotObserver &&
+        shouldThrowError(slotObserver.options.throwOnError, [
+          res.error,
+          slotObserver.getCurrentQuery(),
+        ])
+      ) {
+        return { value: res.error };
+      }
+    }
+    return undefined;
+  };
+
   let unsub: (() => void) | undefined;
   const subscribe = () => {
     unsub?.();
     unsub = observer.subscribe(
       notifyManager.batchCalls((nextRaw) => {
         applyUpdate(nextRaw);
+        const toThrow = findErrorToThrow(nextRaw, untracked(isRestoring));
+        if (toThrow) {
+          pendingError = toThrow;
+          throwTick?.set(1);
+        }
       }),
     );
   };
 
   effect(() => {
+    if (pendingError) {
+      const err = pendingError.value;
+      pendingError = undefined;
+      throw err;
+    }
     const nextClient = resolveClient();
     const restoring = isRestoring();
     const nextInput = queriesOptions();
     const defaulted = defaultQueries(nextClient, nextInput.queries, restoring);
+    if (defaulted.some((q) => Boolean(q.throwOnError))) {
+      (throwTick ??= signal(0, { equals: false }))();
+    }
 
+    let syncRaw!: readonly QueryObserverResult[];
     untracked(() => {
       const hadCombine = Boolean(lastCombine);
       lastCombine = nextInput.combine;
@@ -346,8 +388,14 @@ export function useQueries<
       }
 
       const [optRaw] = observer.getOptimisticResult(defaulted, undefined);
+      syncRaw = optRaw;
       applyUpdate(optRaw, true);
     });
+
+    const syncThrow = findErrorToThrow(syncRaw, restoring);
+    if (syncThrow) {
+      throw syncThrow.value;
+    }
   });
 
   cleanup(() => {

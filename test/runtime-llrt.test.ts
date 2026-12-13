@@ -3,9 +3,11 @@ import {
   environmentManager,
   focusManager,
   installQueryRuntime,
+  notifyManager,
   onlineManager,
   useQuery,
 } from "../src/index";
+import { effect, signal } from "nsh";
 import { expect, test } from "nsh/test";
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -116,5 +118,86 @@ test("focusManager and onlineManager bridge nsh lifecycle and drive refetch/paus
     onlineManager.setOnline(true);
     client.unmount();
     client.clear();
+  }
+});
+
+test("installQueryRuntime restores nsh focus, online, and batch bridges after custom overrides and remains idempotent", async () => {
+  installQueryRuntime();
+
+  let customFocusCleanups = 0;
+  let customOnlineCleanups = 0;
+  let customBatchCalls = 0;
+
+  focusManager.setEventListener((handleFocus) => {
+    handleFocus(false);
+    return () => {
+      customFocusCleanups += 1;
+    };
+  });
+  onlineManager.setEventListener((setOnline) => {
+    setOnline(false);
+    return () => {
+      customOnlineCleanups += 1;
+    };
+  });
+  notifyManager.setBatchNotifyFunction((cb) => {
+    customBatchCalls += 1;
+    cb();
+  });
+
+  expect(focusManager.isFocused()).toBe(false);
+  expect(onlineManager.isOnline()).toBe(false);
+
+  try {
+    installQueryRuntime();
+    expect(customFocusCleanups).toBe(1);
+    expect(customOnlineCleanups).toBe(1);
+    expect(focusManager.isFocused()).toBe(true);
+    expect(onlineManager.isOnline()).toBe(true);
+
+    // Repeated call while active must not tear down or duplicate active listeners.
+    let activeListenerCalls = 0;
+    const origFocusSet = focusManager.setEventListener.bind(focusManager);
+    const origOnlineSet = onlineManager.setEventListener.bind(onlineManager);
+    focusManager.setEventListener = ((setup) => {
+      activeListenerCalls += 1;
+      return origFocusSet(setup);
+    }) as typeof focusManager.setEventListener;
+    onlineManager.setEventListener = ((setup) => {
+      activeListenerCalls += 1;
+      return origOnlineSet(setup);
+    }) as typeof onlineManager.setEventListener;
+    try {
+      installQueryRuntime();
+      expect(activeListenerCalls).toBe(0);
+    } finally {
+      focusManager.setEventListener = origFocusSet;
+      onlineManager.setEventListener = origOnlineSet;
+    }
+    expect(customFocusCleanups).toBe(1);
+    expect(customOnlineCleanups).toBe(1);
+
+    // Restored notifyManager batch function uses nsh batch() instead of custom wrapper.
+    const a = signal(0);
+    const b = signal(0);
+    let effectRuns = 0;
+    effect(() => {
+      void a();
+      void b();
+      effectRuns += 1;
+    });
+    expect(effectRuns).toBe(1);
+
+    notifyManager.batch(() => {
+      notifyManager.schedule(() => a.set(1));
+      notifyManager.schedule(() => b.set(1));
+    });
+    await sleep(15);
+    expect(customBatchCalls).toBe(0);
+    expect(effectRuns).toBe(2);
+  } finally {
+    focusManager.setFocused(undefined);
+    onlineManager.setOnline(true);
+    installQueryRuntime();
   }
 });

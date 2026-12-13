@@ -52,7 +52,7 @@ jobs:
 
       - uses: native-shell/setup-nsh@v1
         with:
-          version: "0.8.0"
+          version: "0.9.0"
 
       - name: Guard clean tree, tag version match, dist-tag, and npm registry uniqueness
         id: release_meta

@@ -32,14 +32,14 @@ function DashboardHeader(props: { userId: () => string }) {
   const summary = useQueries(() => ({
     queries: [
       userOptions(props.userId()),
-      {
+      queryOptions({
         queryKey: ["unread-count", props.userId()] as const,
         queryFn: async ({ signal }): Promise<number> => {
           const res = await fetch(`https://example.com/users/${props.userId()}/unread`, { signal });
           const body = (await res.json()) as { count: number };
           return body.count;
         },
-      },
+      }),
     ] as const,
     combine: ([user, unread]) => ({
       name: user()?.name ?? "...",

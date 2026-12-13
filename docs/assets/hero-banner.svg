@@ -1,114 +1,57 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 240" width="960" height="240" role="img" aria-label="tanstack-query-nsh — Fine-Grained TanStack Query v5 for Native Shell (nsh)">
-  <defs>
-    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0B1120"/>
-      <stop offset="55%" stop-color="#0F172A"/>
-      <stop offset="100%" stop-color="#0B1324"/>
-    </linearGradient>
-    <radialGradient id="amberGlow" cx="16%" cy="22%" r="48%">
-      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.18"/>
-      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0"/>
-    </radialGradient>
-    <radialGradient id="cyanGlow" cx="84%" cy="80%" r="50%">
-      <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.16"/>
-      <stop offset="100%" stop-color="#22D3EE" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="brandAccent" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#FBBF24"/>
-      <stop offset="52%" stop-color="#FB7185"/>
-      <stop offset="100%" stop-color="#22D3EE"/>
-    </linearGradient>
-    <linearGradient id="iconBorder" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.85"/>
-      <stop offset="100%" stop-color="#22D3EE" stop-opacity="0.85"/>
-    </linearGradient>
-    <pattern id="dotGrid" width="24" height="24" patternUnits="userSpaceOnUse">
-      <circle cx="2" cy="2" r="1" fill="#334155" fill-opacity="0.35"/>
-    </pattern>
-  </defs>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 320" width="960" height="320" role="img" aria-label="tanstack-query-nsh — Fine-grained TanStack Query v5 bindings for Native Shell">
+  <!-- Uncoated Archival Swiss Poster Paper -->
+  <rect x="0.5" y="0.5" width="959" height="319" fill="#F2EFE9" stroke="#111110" stroke-width="1"/>
 
-  <!-- Outer Rounded Card -->
-  <rect x="1" y="1" width="958" height="238" rx="16" fill="url(#bgGrad)" stroke="#1E293B" stroke-width="2"/>
-  <rect x="2" y="2" width="956" height="236" rx="15" fill="url(#dotGrid)"/>
-  <rect x="2" y="2" width="956" height="236" rx="15" fill="url(#amberGlow)"/>
-  <rect x="2" y="2" width="956" height="236" rx="15" fill="url(#cyanGlow)"/>
+  <!-- Top Index Rule & 4-Column Metadata Bar -->
+  <line x1="36" y1="26" x2="924" y2="26" stroke="#111110" stroke-width="2"/>
+  <text x="36" y="43" text-anchor="start" font-family="'Helvetica Neue', Helvetica, 'Nimbus Sans', 'Liberation Sans', Arial, sans-serif" font-size="10.5" font-weight="700" letter-spacing="0.6" fill="#111110">01 / TANSTACK QUERY V5</text>
+  <text x="264" y="43" text-anchor="start" font-family="'Helvetica Neue', Helvetica, 'Nimbus Sans', 'Liberation Sans', Arial, sans-serif" font-size="10.5" font-weight="700" letter-spacing="0.6" fill="#111110">02 / NATIVE SHELL (NSH &gt;= 0.8)</text>
+  <text x="492" y="43" text-anchor="start" font-family="'Helvetica Neue', Helvetica, 'Nimbus Sans', 'Liberation Sans', Arial, sans-serif" font-size="10.5" font-weight="700" letter-spacing="0.6" fill="#111110">03 / CALLABLE ACCESSORS</text>
+  <text x="720" y="43" text-anchor="start" font-family="'Helvetica Neue', Helvetica, 'Nimbus Sans', 'Liberation Sans', Arial, sans-serif" font-size="10.5" font-weight="700" letter-spacing="0.6" fill="#D92B1E">04 / ZERO ES PROXY</text>
+  <line x1="36" y1="53" x2="924" y2="53" stroke="#111110" stroke-width="0.75"/>
 
-  <!-- Left Column: Eyebrow, Lockup, Subtitle, Feature Pills -->
-  <g>
-    <!-- Eyebrow Pill -->
-    <rect x="36" y="26" width="268" height="26" rx="13" fill="#080D1A" stroke="#334155" stroke-width="1"/>
-    <circle cx="51" cy="39" r="4" fill="#F59E0B"/>
-    <circle cx="63" cy="39" r="4" fill="#22D3EE"/>
-    <text x="76" y="43" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, 'Liberation Sans', sans-serif" font-size="11" font-weight="700" letter-spacing="0.8" fill="#CBD5E1">TANSTACK QUERY v5  ×  NSH 0.8+</text>
+  <!-- Col 1: Constructive Modular Geometry (3:2:1 Orthogonal Study) -->
+  <line x1="36" y1="76" x2="204" y2="76" stroke="#C7C2B8" stroke-width="0.75"/>
+  <line x1="36" y1="124" x2="204" y2="124" stroke="#C7C2B8" stroke-width="0.75"/>
+  <line x1="36" y1="172" x2="204" y2="172" stroke="#C7C2B8" stroke-width="0.75"/>
+  <line x1="36" y1="196" x2="204" y2="196" stroke="#C7C2B8" stroke-width="0.75"/>
+  <line x1="36" y1="76" x2="36" y2="196" stroke="#C7C2B8" stroke-width="0.75"/>
+  <line x1="132" y1="76" x2="132" y2="196" stroke="#C7C2B8" stroke-width="0.75"/>
+  <line x1="180" y1="76" x2="180" y2="196" stroke="#C7C2B8" stroke-width="0.75"/>
+  <line x1="204" y1="76" x2="204" y2="196" stroke="#C7C2B8" stroke-width="0.75"/>
 
-    <!-- Brand Mark Tile -->
-    <rect x="36" y="66" width="46" height="46" rx="12" fill="#0F172A" stroke="url(#iconBorder)" stroke-width="1.75"/>
-    <circle cx="51" cy="80" r="4" fill="#FBBF24"/>
-    <circle cx="68" cy="89" r="4" fill="#22D3EE"/>
-    <circle cx="51" cy="98" r="4" fill="#34D399"/>
-    <path d="M55 81 L64 87 M55 97 L64 91" stroke="#94A3B8" stroke-width="1.75" stroke-linecap="round"/>
+  <rect x="36" y="76" width="96" height="96" fill="#D92B1E"/>
+  <rect x="132" y="124" width="48" height="48" fill="#111110"/>
+  <rect x="180" y="172" width="24" height="24" fill="#D92B1E"/>
 
-    <!-- Wordmark -->
-    <text x="96" y="100" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, 'Liberation Sans', sans-serif" font-size="33" font-weight="800" letter-spacing="-0.6">
-      <tspan fill="#F8FAFC">tanstack-query-</tspan><tspan fill="url(#brandAccent)">nsh</tspan>
-    </text>
+  <!-- Cols 2-4: Flush-Left Asymmetric Display Lockup & Editorial Deck -->
+  <text x="264" y="122" text-anchor="start" font-family="'Helvetica Neue', Helvetica, 'Nimbus Sans', 'Liberation Sans', Arial, sans-serif" font-size="56" font-weight="700" letter-spacing="-1.8" fill="#111110">tanstack-query</text>
+  <text x="264" y="178" text-anchor="start" font-family="'Helvetica Neue', Helvetica, 'Nimbus Sans', 'Liberation Sans', Arial, sans-serif" font-size="56" font-weight="700" letter-spacing="-1.8">
+    <tspan fill="#D92B1E">nsh</tspan><tspan fill="#111110">.</tspan>
+  </text>
 
-    <!-- Subtitle -->
-    <text x="36" y="138" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, 'Liberation Sans', sans-serif" font-size="15.5" font-weight="500" fill="#94A3B8">Fine-Grained TanStack Query v5 for Native Shell (nsh)</text>
+  <text x="492" y="159" text-anchor="start" font-family="'Helvetica Neue', Helvetica, 'Nimbus Sans', 'Liberation Sans', Arial, sans-serif" font-size="13.5" font-weight="700" fill="#111110">Fine-grained @tanstack/query-core v5 bindings</text>
+  <text x="492" y="178" text-anchor="start" font-family="'Helvetica Neue', Helvetica, 'Nimbus Sans', 'Liberation Sans', Arial, sans-serif" font-size="13.5" font-weight="400" fill="#57534E">for Native Shell across Web and windowless LLRT.</text>
 
-    <!-- Feature Pill 1 -->
-    <rect x="36" y="166" width="194" height="34" rx="9" fill="#0F172A" stroke="#F59E0B" stroke-opacity="0.48" stroke-width="1.25"/>
-    <circle cx="51" cy="183" r="3.5" fill="#FBBF24"/>
-    <text x="62" y="187" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, 'Liberation Sans', sans-serif" font-size="11.5" font-weight="600" fill="#FDE68A">post() Callable Accessors</text>
+  <!-- Bottom 4-Column Specification Register -->
+  <line x1="36" y1="232" x2="924" y2="232" stroke="#111110" stroke-width="1.25"/>
+  <line x1="252" y1="232" x2="252" y2="294" stroke="#111110" stroke-width="0.75"/>
+  <line x1="480" y1="232" x2="480" y2="294" stroke="#111110" stroke-width="0.75"/>
+  <line x1="708" y1="232" x2="708" y2="294" stroke="#111110" stroke-width="0.75"/>
 
-    <!-- Feature Pill 2 -->
-    <rect x="242" y="166" width="196" height="34" rx="9" fill="#0F172A" stroke="#22D3EE" stroke-opacity="0.48" stroke-width="1.25"/>
-    <circle cx="257" cy="183" r="3.5" fill="#22D3EE"/>
-    <text x="268" y="187" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, 'Liberation Sans', sans-serif" font-size="11.5" font-weight="600" fill="#A5F3FC">Zero Proxy · Lazy trackProp</text>
+  <text x="36" y="249" text-anchor="start" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace" font-size="10" font-weight="700" fill="#D92B1E">01</text>
+  <text x="36" y="268" text-anchor="start" font-family="'Helvetica Neue', Helvetica, 'Nimbus Sans', 'Liberation Sans', Arial, sans-serif" font-size="12.5" font-weight="700" fill="#111110">post() Accessors</text>
+  <text x="36" y="285" text-anchor="start" font-family="'Helvetica Neue', Helvetica, 'Nimbus Sans', 'Liberation Sans', Arial, sans-serif" font-size="11" fill="#57534E">Destructuring-safe signals</text>
 
-    <!-- Feature Pill 3 -->
-    <rect x="450" y="166" width="138" height="34" rx="9" fill="#0F172A" stroke="#34D399" stroke-opacity="0.48" stroke-width="1.25"/>
-    <circle cx="465" cy="183" r="3.5" fill="#34D399"/>
-    <text x="476" y="187" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, 'Liberation Sans', sans-serif" font-size="11.5" font-weight="600" fill="#A7F3D0">Web + LLRT Native</text>
-  </g>
+  <text x="264" y="249" text-anchor="start" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace" font-size="10" font-weight="700" fill="#D92B1E">02</text>
+  <text x="264" y="268" text-anchor="start" font-family="'Helvetica Neue', Helvetica, 'Nimbus Sans', 'Liberation Sans', Arial, sans-serif" font-size="12.5" font-weight="700" fill="#111110">Lazy trackProp</text>
+  <text x="264" y="285" text-anchor="start" font-family="'Helvetica Neue', Helvetica, 'Nimbus Sans', 'Liberation Sans', Arial, sans-serif" font-size="11" fill="#57534E">Per-field O(1) allocation</text>
 
-  <!-- Right Column: Miniature Reactive Cache -> UI Flow Card -->
-  <g>
-    <rect x="604" y="22" width="322" height="196" rx="12" fill="#080D1A" stroke="#1E293B" stroke-width="1.5"/>
-    <line x1="604" y1="50" x2="926" y2="50" stroke="#1E293B" stroke-width="1"/>
-    <circle cx="621" cy="36" r="4" fill="#F43F5E" fill-opacity="0.85"/>
-    <circle cx="634" cy="36" r="4" fill="#F59E0B" fill-opacity="0.85"/>
-    <circle cx="647" cy="36" r="4" fill="#10B981" fill-opacity="0.85"/>
-    <text x="912" y="40" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="10" font-weight="700" letter-spacing="1.1" fill="#64748B">REACTIVE FLOW</text>
+  <text x="492" y="249" text-anchor="start" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace" font-size="10" font-weight="700" fill="#D92B1E">03</text>
+  <text x="492" y="268" text-anchor="start" font-family="'Helvetica Neue', Helvetica, 'Nimbus Sans', 'Liberation Sans', Arial, sans-serif" font-size="12.5" font-weight="700" fill="#111110">Runtime Bridge</text>
+  <text x="492" y="285" text-anchor="start" font-family="'Helvetica Neue', Helvetica, 'Nimbus Sans', 'Liberation Sans', Arial, sans-serif" font-size="11" fill="#57534E">lifecycle · network · batch</text>
 
-    <!-- Node 1: Cache -->
-    <rect x="618" y="59" width="294" height="34" rx="8" fill="#0F172A" stroke="#F59E0B" stroke-opacity="0.45" stroke-width="1.25"/>
-    <rect x="626" y="66" width="52" height="20" rx="5" fill="#F59E0B" fill-opacity="0.16"/>
-    <text x="652" y="80" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="10" font-weight="700" fill="#FBBF24">CACHE</text>
-    <text x="687" y="80" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#E2E8F0">queryOptions(["post", id()])</text>
-
-    <!-- Connector 1 -->
-    <line x1="652" y1="93" x2="652" y2="113" stroke="#22D3EE" stroke-width="1.5"/>
-    <polygon points="648,110 656,110 652,116" fill="#22D3EE"/>
-    <rect x="687" y="96" width="130" height="17" rx="8.5" fill="#0F172A" stroke="#334155" stroke-width="1"/>
-    <text x="752" y="108" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#7DD3FC">trackProp("data")</text>
-
-    <!-- Node 2: Signal -->
-    <rect x="618" y="117" width="294" height="34" rx="8" fill="#0F172A" stroke="#22D3EE" stroke-opacity="0.45" stroke-width="1.25"/>
-    <rect x="626" y="124" width="52" height="20" rx="5" fill="#22D3EE" fill-opacity="0.16"/>
-    <text x="652" y="138" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="10" font-weight="700" fill="#22D3EE">SIGNAL</text>
-    <text x="687" y="138" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#E2E8F0">post() · post.isFetching()</text>
-
-    <!-- Connector 2 -->
-    <line x1="652" y1="151" x2="652" y2="171" stroke="#34D399" stroke-width="1.5"/>
-    <polygon points="648,168 656,168 652,174" fill="#34D399"/>
-    <rect x="687" y="154" width="130" height="17" rx="8.5" fill="#0F172A" stroke="#334155" stroke-width="1"/>
-    <text x="752" y="166" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#6EE7B7">0 Proxy · batch()</text>
-
-    <!-- Node 3: NSH UI -->
-    <rect x="618" y="175" width="294" height="34" rx="8" fill="#0F172A" stroke="#34D399" stroke-opacity="0.45" stroke-width="1.25"/>
-    <rect x="626" y="182" width="52" height="20" rx="5" fill="#34D399" fill-opacity="0.16"/>
-    <text x="652" y="196" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="10" font-weight="700" fill="#34D399">NSH UI</text>
-    <text x="687" y="196" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#E2E8F0">&lt;If when={post()}&gt; &lt;List /&gt;</text>
-  </g>
+  <text x="720" y="249" text-anchor="start" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace" font-size="10" font-weight="700" fill="#D92B1E">04</text>
+  <text x="720" y="268" text-anchor="start" font-family="'Helvetica Neue', Helvetica, 'Nimbus Sans', 'Liberation Sans', Arial, sans-serif" font-size="12.5" font-weight="700" fill="#111110">Solid-Query v5</text>
+  <text x="720" y="285" text-anchor="start" font-family="'Helvetica Neue', Helvetica, 'Nimbus Sans', 'Liberation Sans', Arial, sans-serif" font-size="11" fill="#57534E">() =&gt; options parity</text>
 </svg>

@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="./docs/assets/hero-banner.svg" alt="tanstack-query-nsh — Fine-Grained TanStack Query v5 for Native Shell (nsh)" width="100%" />
+<img src="https://raw.githubusercontent.com/AkaraChen/tanstack-query-nsh/main/docs/assets/hero-banner.svg" alt="tanstack-query-nsh — Fine-grained TanStack Query v5 bindings for Native Shell" width="100%" />
 
 [![npm latest](https://img.shields.io/npm/v/tanstack-query-nsh?style=flat-square&logo=npm&logoColor=white&color=CB3837)](https://www.npmjs.com/package/tanstack-query-nsh)
 [![npm alpha](https://img.shields.io/npm/v/tanstack-query-nsh/alpha?label=npm%40alpha&style=flat-square&logo=npm&logoColor=white&color=F59E0B)](https://www.npmjs.com/package/tanstack-query-nsh/v/alpha)
@@ -11,9 +11,9 @@
 ![TanStack Query Core](https://img.shields.io/badge/TanStack_Query_Core-v5-D97706?style=flat-square)
 ![Reactivity](https://img.shields.io/badge/Reactivity-Zero_Proxy_%C2%B7_Callable_Accessors-059669?style=flat-square)
 ![TypeScript](https://img.shields.io/badge/TypeScript-Strict_ESM-3178C6?style=flat-square&logo=typescript&logoColor=white)
-[![License: MIT](https://img.shields.io/badge/License-MIT-475569?style=flat-square)](./LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-475569?style=flat-square)](https://github.com/AkaraChen/tanstack-query-nsh/blob/main/LICENSE)
 
-<p><strong>English</strong> · <a href="https://github.com/AkaraChen/tanstack-query-nsh/blob/main/README.zh-CN.md">简体中文</a> · <a href="./docs/cookbook/README.md">Cookbook</a> · <a href="./docs/architecture-and-parity.md">Architecture &amp; Parity</a> · <a href="./docs/api-reference.md">API Reference</a></p>
+<p><strong>English</strong> · <a href="https://github.com/AkaraChen/tanstack-query-nsh/blob/main/README.zh-CN.md">简体中文</a> · <a href="https://github.com/AkaraChen/tanstack-query-nsh/blob/main/docs/cookbook/README.md">Cookbook</a> · <a href="https://github.com/AkaraChen/tanstack-query-nsh/blob/main/docs/architecture-and-parity.md">Architecture &amp; Parity</a> · <a href="https://github.com/AkaraChen/tanstack-query-nsh/blob/main/docs/api-reference.md">API Reference</a></p>
 
 </div>
 
@@ -21,11 +21,9 @@ Fine-grained [`@tanstack/query-core`](https://tanstack.com/query) v5 bindings fo
 
 - **Callable `Accessor` results (`post()`, `post.isPending()`)**: Zero `Proxy`, safe destructuring (`const { mutate, isPending } = useMutation(...)`), and lazy per-field `nsh` signal allocation paired with `observer.trackProp`.
 - **Automatic `nsh` runtime bridge**: `installQueryRuntime()` wires `batch`, `lifecycle()` focus refetching, `network().online` reconnect recovery, and `setIsServer(() => false)`—so `staleTime`, `gcTime`, and sync work even in windowless LLRT.
-- **Verified against real `nsh test` mounts**: Every core pattern is typechecked (`nsh check && tsc --noEmit`) and tested in [`test/docs-readme.test.tsx`](./test/docs-readme.test.tsx).
+- **Verified against real `nsh test` mounts**: Every core pattern is typechecked (`nsh check && tsc --noEmit`) and tested in [`test/docs-readme.test.tsx`](https://github.com/AkaraChen/tanstack-query-nsh/blob/main/test/docs-readme.test.tsx).
 
 ## Why `tanstack-query-nsh`?
-
-<img src="./docs/assets/before-after-chaos.svg" alt="Without tanstack-query-nsh vs. With tanstack-query-nsh" width="100%" />
 
 | Failure Mode | Manual `signal` + `effect` | With `tanstack-query-nsh` |
 | --- | --- | --- |
@@ -42,6 +40,10 @@ Fine-grained [`@tanstack/query-core`](https://tanstack.com/query) v5 bindings fo
 
 **Without `tanstack-query-nsh` (manual `seq` + `AbortController` + 4 drifting signals):**
 ```tsx
+import { Text, effect, signal } from "nsh";
+
+interface Post { id: number; title: string }
+
 function PostScreen(props: { id: () => number; reloadTick: () => number }) {
   const data = signal<Post | null>(null);
   const loading = signal(true);
@@ -59,8 +61,8 @@ function PostScreen(props: { id: () => number; reloadTick: () => number }) {
     else refreshing.set(true);
 
     fetch(`https://example.com/posts/${id}`, { signal: controller.signal })
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
-      .then((next: Post) => {
+      .then((res) => (res.ok ? (res.json() as Promise<Post>) : Promise.reject(new Error(`HTTP ${res.status}`))))
+      .then((next) => {
         if (!controller.signal.aborted && reqId === seq) { data.set(next); loading.set(false); refreshing.set(false); }
       })
       .catch((err) => {
@@ -79,6 +81,22 @@ function PostScreen(props: { id: () => number; reloadTick: () => number }) {
 
 **With `tanstack-query-nsh` (typed, deduplicated, auto-aborted):**
 ```tsx
+import { Text, View } from "nsh";
+import { queryOptions, useQuery } from "tanstack-query-nsh";
+
+interface Post { id: number; title: string }
+
+const postOptions = (id: number) =>
+  queryOptions({
+    queryKey: ["post", id] as const,
+    queryFn: async ({ signal }): Promise<Post> => {
+      const res = await fetch(`https://example.com/posts/${id}`, { signal });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return (await res.json()) as Post;
+    },
+    staleTime: 10_000,
+  });
+
 function PostScreen(props: { id: () => number }) {
   const post = useQuery(() => postOptions(props.id()));
 
@@ -156,26 +174,26 @@ mount(App);
 
 ## Fine-Grained Architecture (Zero `Proxy`)
 
-<img src="./docs/assets/fine-grained-accessors.svg" alt="Zero-Proxy reactive pipeline from nsh runtime to createReactiveResult" width="100%" />
+<img src="https://raw.githubusercontent.com/AkaraChen/tanstack-query-nsh/main/docs/assets/fine-grained-accessors.svg" alt="Lazy Per-Field Signal Isolation architecture without ES Proxy" width="100%" />
 
 - **Lazy per-field signals**: `post()` reads `"data"` (`post.data === post`); uninvoked fields never allocate an `nsh` `signal` or call `observer.trackProp`.
 - **Surgical batched updates**: Updates run inside `nsh` `batch()` with per-field `Object.is` checks, so `isFetching()` flipping never wakes `post()`-only readers.
-- **Zero destructuring traps**: All fields and methods are bound—read the full design & `@tanstack/solid-query` v5 table in [Architecture & Parity](./docs/architecture-and-parity.md).
+- **Zero destructuring traps**: All fields and methods are bound—read the full design & `@tanstack/solid-query` v5 table in [Architecture & Parity](https://github.com/AkaraChen/tanstack-query-nsh/blob/main/docs/architecture-and-parity.md).
 
 ## Cookbook & Documentation Directory
 
 | Topic | Summary | Link |
 | --- | --- | --- |
-| **Cookbook Index** | Overview & `nsh` ground rules for all 7 recipes | [docs/cookbook/README.md](./docs/cookbook/README.md) |
-| **01 · Shared `queryOptions`** | Cross-widget zero-fetch deduping & `DataTag` type inference | [01-shared-query-options.md](./docs/cookbook/01-shared-query-options.md) |
-| **02 · Flicker-Free Filtering** | Tab/search switching with `keepPreviousData` & `AbortSignal` | [02-flicker-free-filtering.md](./docs/cookbook/02-flicker-free-filtering.md) |
-| **03 · Optimistic Mutations** | Destructured `useMutation`, `setQueryData`, and error rollback | [03-optimistic-mutations.md](./docs/cookbook/03-optimistic-mutations.md) |
-| **04 · Dependent Queries** | Type-safe waterfall elimination using `skipToken` | [04-dependent-queries.md](./docs/cookbook/04-dependent-queries.md) |
-| **05 · Infinite Feeds** | `infiniteQueryOptions` + `useInfiniteQuery` + `<List>` | [05-infinite-feeds.md](./docs/cookbook/05-infinite-feeds.md) |
-| **06 · Parallel & Sync Bar** | `useQueries` (`combine`) + `useIsFetching` / `useMutationState` | [06-parallel-queries-and-sync-bar.md](./docs/cookbook/06-parallel-queries-and-sync-bar.md) |
-| **07 · Errors & Falsy Data** | `<ErrorBoundary>` + `throwOnError` & guarding `0` / `""` / `false` | [07-error-boundaries-and-falsy-data.md](./docs/cookbook/07-error-boundaries-and-falsy-data.md) |
-| **Architecture & Parity** | Callable accessors, LLRT bridge & `@tanstack/solid-query` parity | [docs/architecture-and-parity.md](./docs/architecture-and-parity.md) |
-| **API Reference** | Full runtime exports, option helpers & TypeScript types | [docs/api-reference.md](./docs/api-reference.md) |
+| **Cookbook Index** | Overview & `nsh` ground rules for all 7 recipes | [docs/cookbook/README.md](https://github.com/AkaraChen/tanstack-query-nsh/blob/main/docs/cookbook/README.md) |
+| **01 · Shared `queryOptions`** | Cross-widget zero-fetch deduping & `DataTag` type inference | [01-shared-query-options.md](https://github.com/AkaraChen/tanstack-query-nsh/blob/main/docs/cookbook/01-shared-query-options.md) |
+| **02 · Flicker-Free Filtering** | Tab/search switching with `keepPreviousData` & `AbortSignal` | [02-flicker-free-filtering.md](https://github.com/AkaraChen/tanstack-query-nsh/blob/main/docs/cookbook/02-flicker-free-filtering.md) |
+| **03 · Optimistic Mutations** | Destructured `useMutation`, `setQueryData`, and error rollback | [03-optimistic-mutations.md](https://github.com/AkaraChen/tanstack-query-nsh/blob/main/docs/cookbook/03-optimistic-mutations.md) |
+| **04 · Dependent Queries** | Type-safe waterfall elimination using `skipToken` | [04-dependent-queries.md](https://github.com/AkaraChen/tanstack-query-nsh/blob/main/docs/cookbook/04-dependent-queries.md) |
+| **05 · Infinite Feeds** | `infiniteQueryOptions` + `useInfiniteQuery` + `<List>` | [05-infinite-feeds.md](https://github.com/AkaraChen/tanstack-query-nsh/blob/main/docs/cookbook/05-infinite-feeds.md) |
+| **06 · Parallel & Sync Bar** | `useQueries` (`combine`) + `useIsFetching` / `useMutationState` | [06-parallel-queries-and-sync-bar.md](https://github.com/AkaraChen/tanstack-query-nsh/blob/main/docs/cookbook/06-parallel-queries-and-sync-bar.md) |
+| **07 · Errors & Falsy Data** | `<ErrorBoundary>` + `throwOnError` & guarding `0` / `""` / `false` | [07-error-boundaries-and-falsy-data.md](https://github.com/AkaraChen/tanstack-query-nsh/blob/main/docs/cookbook/07-error-boundaries-and-falsy-data.md) |
+| **Architecture & Parity** | Callable accessors, LLRT bridge & `@tanstack/solid-query` parity | [docs/architecture-and-parity.md](https://github.com/AkaraChen/tanstack-query-nsh/blob/main/docs/architecture-and-parity.md) |
+| **API Reference** | Full runtime exports, option helpers & TypeScript types | [docs/api-reference.md](https://github.com/AkaraChen/tanstack-query-nsh/blob/main/docs/api-reference.md) |
 
 ## Development & License
 
@@ -185,4 +203,4 @@ bun run check        # builds dist/, runs nsh check + tsc --noEmit, and runs nsh
 bun run smoke:dist   # validates the built ./dist/index.js bundle in a mounted nsh test
 ```
 
-Licensed under [MIT](./LICENSE).
+Licensed under [MIT](https://github.com/AkaraChen/tanstack-query-nsh/blob/main/LICENSE).

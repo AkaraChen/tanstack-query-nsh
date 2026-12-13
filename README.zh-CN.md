@@ -25,8 +25,6 @@
 
 ## 为什么选择 `tanstack-query-nsh`？
 
-<img src="./docs/assets/before-after-chaos.svg" alt="使用 tanstack-query-nsh 前后架构对比" width="100%" />
-
 | 故障类型 | 手写 `signal` + `effect` | 使用 `tanstack-query-nsh` |
 | --- | --- | --- |
 | **1. 过期响应竞态覆盖** | 每个页面手写 `let seq = 0` 与 `AbortController` 清理判断 | 自动注入 `AbortSignal` 并按 `queryKey` 隔离竞态 |
@@ -42,6 +40,10 @@
 
 **未使用 `tanstack-query-nsh`（手写 `seq` + `AbortController` + 4 个易漂移信号）：**
 ```tsx
+import { Text, effect, signal } from "nsh";
+
+interface Post { id: number; title: string }
+
 function PostScreen(props: { id: () => number; reloadTick: () => number }) {
   const data = signal<Post | null>(null);
   const loading = signal(true);
@@ -59,8 +61,8 @@ function PostScreen(props: { id: () => number; reloadTick: () => number }) {
     else refreshing.set(true);
 
     fetch(`https://example.com/posts/${id}`, { signal: controller.signal })
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
-      .then((next: Post) => {
+      .then((res) => (res.ok ? (res.json() as Promise<Post>) : Promise.reject(new Error(`HTTP ${res.status}`))))
+      .then((next) => {
         if (!controller.signal.aborted && reqId === seq) { data.set(next); loading.set(false); refreshing.set(false); }
       })
       .catch((err) => {
@@ -79,6 +81,22 @@ function PostScreen(props: { id: () => number; reloadTick: () => number }) {
 
 **使用 `tanstack-query-nsh`（强类型、自动去重、自动取消）：**
 ```tsx
+import { Text, View } from "nsh";
+import { queryOptions, useQuery } from "tanstack-query-nsh";
+
+interface Post { id: number; title: string }
+
+const postOptions = (id: number) =>
+  queryOptions({
+    queryKey: ["post", id] as const,
+    queryFn: async ({ signal }): Promise<Post> => {
+      const res = await fetch(`https://example.com/posts/${id}`, { signal });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return (await res.json()) as Post;
+    },
+    staleTime: 10_000,
+  });
+
 function PostScreen(props: { id: () => number }) {
   const post = useQuery(() => postOptions(props.id()));
 
@@ -156,7 +174,7 @@ mount(App);
 
 ## 细粒度架构设计（零 `Proxy`）
 
-<img src="./docs/assets/fine-grained-accessors.svg" alt="零 Proxy 细粒度可调用 Accessor 响应式流水线" width="100%" />
+<img src="./docs/assets/fine-grained-accessors.svg" alt="零 ES Proxy 按字段惰性信号隔离架构图" width="100%" />
 
 - **按字段惰性分配信号**：`post()` 读取 `"data"` 信号（`post.data === post`）；从未调用的字段绝不创建 `nsh` 信号，也不注册 `observer.trackProp`。
 - **精确到字段的批量更新**：更新在 `nsh` `batch()` 中按字段执行 `Object.is` 比较，`isFetching()` 变化不会唤醒仅读取 `post()` 的界面。

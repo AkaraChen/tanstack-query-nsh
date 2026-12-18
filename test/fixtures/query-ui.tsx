@@ -21,6 +21,7 @@ import {
   useIsMutating,
   useMutationState,
   useQueryClient,
+  useQueryClientAccessor,
 } from "../../src/index";
 
 interface Deferred<T> {
@@ -120,8 +121,80 @@ function MutationThrowProbe() {
   );
 }
 
+let childAccessorMounts = 0;
+
+function ClientAccessorProbe(props: { primaryClient: QueryClient }) {
+  childAccessorMounts += 1;
+  const clientAccessor = useQueryClientAccessor();
+
+  return (
+    <View>
+      <Text>childMounts:{childAccessorMounts}</Text>
+      <Text>
+        activeClientTag:
+        {clientAccessor() === props.primaryClient ? "primary" : "secondary"}
+      </Text>
+    </View>
+  );
+}
+
+function EvalCountProbe() {
+  let qEvals = 0;
+  let infEvals = 0;
+  let mutEvals = 0;
+  let queriesEvals = 0;
+
+  createQuery(() => {
+    qEvals += 1;
+    return {
+      queryKey: ["ui-eval", "q"],
+      queryFn: async () => "ok",
+      enabled: false,
+    };
+  });
+
+  createInfiniteQuery(() => {
+    infEvals += 1;
+    return {
+      queryKey: ["ui-eval", "inf"],
+      queryFn: async () => ({ items: [] as string[] }),
+      initialPageParam: 0,
+      getNextPageParam: () => null,
+      enabled: false,
+    };
+  });
+
+  createMutation(() => {
+    mutEvals += 1;
+    return {
+      mutationKey: ["ui-eval", "mut"],
+      mutationFn: async () => "ok",
+    };
+  });
+
+  createQueries(() => {
+    queriesEvals += 1;
+    return {
+      queries: [
+        {
+          queryKey: ["ui-eval", "list"],
+          queryFn: async () => "ok",
+          enabled: false,
+        },
+      ],
+    };
+  });
+
+  return (
+    <Text>
+      evalCounts:{qEvals},{infEvals},{mutEvals},{queriesEvals}
+    </Text>
+  );
+}
+
 function InnerFixture(props: {
   activeClient: Signal<QueryClient>;
+  primaryClient: QueryClient;
   secondaryClient: QueryClient;
   restoring: Signal<boolean>;
 }) {
@@ -221,6 +294,8 @@ function InnerFixture(props: {
 
   return (
     <View>
+      <ClientAccessorProbe primaryClient={props.primaryClient} />
+      <EvalCountProbe />
       <Probe keyName={keyName} onFetch={fetchItem} label="q1" />
       <Probe keyName={keyName} onFetch={fetchItem} label="q2" />
       <If when={mountThird()}>
@@ -330,16 +405,18 @@ function InnerFixture(props: {
 }
 
 export default function QueryUiFixture() {
+  childAccessorMounts = 0;
   const primaryClient = createTestClient();
   const secondaryClient = createTestClient();
   const activeClient = signal<QueryClient>(primaryClient);
   const restoring = signal(false);
 
   return (
-    <QueryClientProvider client={activeClient()}>
+    <QueryClientProvider client={activeClient}>
       <IsRestoringProvider value={restoring}>
         <InnerFixture
           activeClient={activeClient}
+          primaryClient={primaryClient}
           secondaryClient={secondaryClient}
           restoring={restoring}
         />

@@ -3,7 +3,7 @@ import {
   notifyManager,
   replaceEqualDeep,
 } from "@tanstack/query-core";
-import { cleanup, effect, signal, untracked } from "nsh";
+import { cleanup, computed, effect, signal, untracked } from "nsh";
 import type { Accessor, Signal } from "nsh";
 import type {
   DefaultError,
@@ -174,17 +174,25 @@ export function useQueries<
       return defaulted;
     });
 
-  let activeClient = untracked(resolveClient);
-  const initialInput = untracked(queriesOptions);
+  const resolvedInput = computed(() => {
+    const client = resolveClient();
+    const restoring = isRestoring();
+    const input = queriesOptions();
+    const defaulted = defaultQueries(client, input.queries, restoring);
+    return {
+      client,
+      restoring,
+      defaulted,
+      combine: input.combine,
+    };
+  });
+
+  const initialInput = untracked(resolvedInput);
+  let activeClient = initialInput.client;
   let lastCombine = initialInput.combine;
-  let lastDefaulted = defaultQueries(
-    activeClient,
-    initialInput.queries,
-    untracked(isRestoring),
-  );
-  let observer = new QueriesObserver(activeClient, lastDefaulted);
+  let observer = new QueriesObserver(activeClient, initialInput.defaulted);
   let latestRaw: readonly QueryObserverResult[] = observer.getOptimisticResult(
-    lastDefaulted,
+    initialInput.defaulted,
     undefined,
   )[0];
 
@@ -222,21 +230,29 @@ export function useQueries<
     return facade;
   };
 
+  const rebindCombineTrackedProps = (length: number) => {
+    const observers = observer.getObservers();
+    for (let i = 0; i < length; i += 1) {
+      const props = combineTrackedProps[i];
+      if (props) {
+        for (const prop of props) {
+          observers[i]?.trackProp(prop as keyof QueryObserverResult);
+        }
+      }
+    }
+  };
+
   const syncCombineFacades = (
     nextRaw: readonly QueryObserverResult[],
     rebind = false,
   ) => {
     latestRaw = nextRaw;
-    const observers = observer.getObservers();
     const list: UseQueryResult[] = [];
     for (let i = 0; i < nextRaw.length; i += 1) {
-      const facade = getCombineFacade(i, nextRaw[i]!);
-      if (rebind) {
-        for (const prop of combineTrackedProps[i]!) {
-          observers[i]?.trackProp(prop as keyof QueryObserverResult);
-        }
-      }
-      list.push(facade);
+      list.push(getCombineFacade(i, nextRaw[i]!));
+    }
+    if (rebind) {
+      rebindCombineTrackedProps(nextRaw.length);
     }
     if (nextRaw.length < combineFacades.length) {
       combineFacades.length = nextRaw.length;
@@ -268,41 +284,62 @@ export function useQueries<
     return nextLen !== prevLen;
   };
 
-  const computeCombined = (
-    nextRaw: readonly QueryObserverResult[],
-    rebind = false,
-  ): TCombinedResult => {
-    const facades = syncCombineFacades(nextRaw, rebind);
-    const nextValue = lastCombine!(facades as unknown as QueriesResults<T>);
-    return previousCombined !== undefined
-      ? replaceEqualDeep(previousCombined, nextValue)
-      : nextValue;
-  };
+  type CombineFn = (result: QueriesResults<T>) => TCombinedResult;
+  const hasCombineSignal = signal(Boolean(lastCombine));
+  const combineSnapshotSignal = signal<{
+    raw: readonly QueryObserverResult[];
+    combine: CombineFn | undefined;
+    rebind: boolean;
+  }>(
+    { raw: latestRaw, combine: lastCombine, rebind: false },
+    { equals: false },
+  );
 
   let previousCombined: TCombinedResult | undefined;
-  let initialOutput: TCombinedResult;
+  const combinedMemo = computed<TCombinedResult>(() => {
+    const snap = combineSnapshotSignal();
+    if (!snap.combine) {
+      previousCombined = undefined;
+      return undefined as unknown as TCombinedResult;
+    }
+    const facades = syncCombineFacades(snap.raw, snap.rebind);
+    const nextValue = snap.combine(facades as unknown as QueriesResults<T>);
+    const shared =
+      previousCombined !== undefined
+        ? replaceEqualDeep(previousCombined, nextValue)
+        : nextValue;
+    previousCombined = shared;
+    return shared;
+  });
+
+  let slotsOutputSignal: Signal<UseQueryResult[]>;
   if (lastCombine) {
-    initialOutput = computeCombined(latestRaw);
-    previousCombined = initialOutput;
+    untracked(combinedMemo);
+    slotsOutputSignal = signal<UseQueryResult[]>([]);
   } else {
     syncSlots(latestRaw);
-    initialOutput = backingSlots.slice() as unknown as TCombinedResult;
+    slotsOutputSignal = signal<UseQueryResult[]>(backingSlots.slice());
   }
 
-  const outputSignal: Signal<TCombinedResult> = signal(initialOutput);
-
-  const applyUpdate = (nextRaw: readonly QueryObserverResult[], rebind = false) => {
+  const applyUpdate = (
+    nextRaw: readonly QueryObserverResult[],
+    rebind = false,
+    forceSlotsEmit = false,
+  ) => {
     latestRaw = nextRaw;
     if (lastCombine) {
-      const nextCombined = computeCombined(nextRaw, rebind);
-      if (!Object.is(previousCombined, nextCombined)) {
-        previousCombined = nextCombined;
-        outputSignal.set(nextCombined);
+      if (rebind) {
+        rebindCombineTrackedProps(nextRaw.length);
       }
+      combineSnapshotSignal.set({
+        raw: nextRaw,
+        combine: lastCombine,
+        rebind,
+      });
     } else {
       const lenChanged = syncSlots(nextRaw, rebind);
-      if (lenChanged) {
-        outputSignal.set(backingSlots.slice() as unknown as TCombinedResult);
+      if (lenChanged || forceSlotsEmit) {
+        slotsOutputSignal.set(backingSlots.slice());
       }
     }
   };
@@ -317,27 +354,37 @@ export function useQueries<
     );
   };
 
+  let isFirstEffectRun = true;
   effect(() => {
-    const nextClient = resolveClient();
-    const restoring = isRestoring();
-    const nextInput = queriesOptions();
-    const defaulted = defaultQueries(nextClient, nextInput.queries, restoring);
+    const nextInput = resolvedInput();
+    const isInitialUnchanged =
+      isFirstEffectRun &&
+      nextInput.client === activeClient &&
+      nextInput.defaulted === initialInput.defaulted &&
+      nextInput.combine === initialInput.combine;
+    isFirstEffectRun = false;
 
     untracked(() => {
+      if (isInitialUnchanged) {
+        if (!nextInput.restoring) subscribe();
+        return;
+      }
+
       const hadCombine = Boolean(lastCombine);
       lastCombine = nextInput.combine;
+      hasCombineSignal.set(Boolean(lastCombine));
       if (!hadCombine && lastCombine) {
         previousCombined = undefined;
       }
-      if (nextClient !== activeClient) {
+      if (nextInput.client !== activeClient) {
         unsub?.();
         observer.destroy();
-        activeClient = nextClient;
-        observer = new QueriesObserver(nextClient, defaulted);
-        if (!restoring) subscribe();
+        activeClient = nextInput.client;
+        observer = new QueriesObserver(nextInput.client, nextInput.defaulted);
+        if (!nextInput.restoring) subscribe();
       } else {
-        observer.setQueries(defaulted);
-        if (restoring) {
+        observer.setQueries(nextInput.defaulted);
+        if (nextInput.restoring) {
           unsub?.();
           unsub = undefined;
         } else if (!unsub) {
@@ -345,8 +392,11 @@ export function useQueries<
         }
       }
 
-      const [optRaw] = observer.getOptimisticResult(defaulted, undefined);
-      applyUpdate(optRaw, true);
+      const [optRaw] = observer.getOptimisticResult(
+        nextInput.defaulted,
+        undefined,
+      );
+      applyUpdate(optRaw, true, hadCombine && !lastCombine);
     });
   });
 
@@ -355,5 +405,8 @@ export function useQueries<
     observer.destroy();
   });
 
-  return outputSignal;
+  return () =>
+    hasCombineSignal()
+      ? combinedMemo()
+      : (slotsOutputSignal() as unknown as TCombinedResult);
 }

@@ -1,5 +1,5 @@
 import { notifyManager, shouldThrowError } from "@tanstack/query-core";
-import { cleanup, effect, signal, untracked } from "nsh";
+import { cleanup, computed, effect, signal, untracked } from "nsh";
 import type { Accessor, Signal } from "nsh";
 import type {
   QueryClient,
@@ -47,16 +47,21 @@ export function createBaseQuery<
     return defaulted;
   };
 
-  let activeClient = untracked(resolveClient);
-  const initialDefaulted = untracked(() =>
-    resolveDefaulted(activeClient, options(), isRestoring()),
-  );
+  const resolvedInput = computed(() => {
+    const client = resolveClient();
+    const restoring = isRestoring();
+    const defaulted = resolveDefaulted(client, options(), restoring);
+    return { client, restoring, defaulted };
+  });
+
+  const initialInput = untracked(resolvedInput);
+  let activeClient = initialInput.client;
   let observer = new Observer<TQueryFnData, TError, TData, TQueryData, TQueryKey>(
     activeClient,
-    initialDefaulted,
+    initialInput.defaulted,
   );
 
-  let latestResult = observer.getOptimisticResult(initialDefaulted);
+  let latestResult = observer.getOptimisticResult(initialInput.defaulted);
   const controller = createReactiveResult<
     QueryObserverResult<TData, TError>,
     UseBaseQueryResult<TData, TError>
@@ -100,18 +105,27 @@ export function createBaseQuery<
     controller.update(latestResult);
   };
 
+  let isFirstEffectRun = true;
   effect(() => {
     if (pendingError) {
       const err = pendingError.value;
       pendingError = undefined;
       throw err;
     }
-    const nextClient = resolveClient();
-    const restoring = isRestoring();
-    const resolved = resolveDefaulted(nextClient, options(), restoring);
+    const {
+      client: nextClient,
+      restoring,
+      defaulted: resolved,
+    } = resolvedInput();
     if (resolved.throwOnError) {
       (throwTick ??= signal(0, { equals: false }))();
     }
+
+    const isInitialUnchanged =
+      isFirstEffectRun &&
+      nextClient === activeClient &&
+      resolved === initialInput.defaulted;
+    isFirstEffectRun = false;
 
     let syncResult!: QueryObserverResult<TData, TError>;
     untracked(() => {
@@ -126,13 +140,18 @@ export function createBaseQuery<
         syncResult = observer.getOptimisticResult(resolved);
         if (!restoring) subscribe();
       } else {
-        observer.setOptions(resolved);
-        syncResult = observer.getOptimisticResult(resolved);
+        if (!isInitialUnchanged) {
+          observer.setOptions(resolved);
+        }
         if (restoring) {
           unsub?.();
           unsub = undefined;
+          syncResult = observer.getOptimisticResult(resolved);
         } else if (!unsub) {
           subscribe();
+          syncResult = latestResult;
+        } else {
+          syncResult = observer.getOptimisticResult(resolved);
         }
       }
       latestResult = syncResult;

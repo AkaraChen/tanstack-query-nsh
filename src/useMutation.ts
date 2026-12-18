@@ -4,7 +4,7 @@ import {
   notifyManager,
   shouldThrowError,
 } from "@tanstack/query-core";
-import { cleanup, effect, signal, untracked } from "nsh";
+import { cleanup, computed, effect, signal, untracked } from "nsh";
 import type { Accessor, Signal } from "nsh";
 import type {
   DefaultError,
@@ -31,10 +31,16 @@ export function useMutation<
 ): UseMutationResult<TData, TError, TVariables, TOnMutateResult> {
   const resolveClient = useQueryClientResolver(queryClient);
 
-  let activeClient = untracked(resolveClient);
+  const resolvedInput = computed(() => ({
+    client: resolveClient(),
+    options: options(),
+  }));
+
+  const initialInput = untracked(resolvedInput);
+  let activeClient = initialInput.client;
   let observer = new MutationObserver<TData, TError, TVariables, TOnMutateResult>(
     activeClient,
-    untracked(options),
+    initialInput.options,
   );
 
   const mutate: UseMutateFunction<TData, TError, TVariables, TOnMutateResult> = (
@@ -93,17 +99,23 @@ export function useMutation<
     );
   };
 
+  let isFirstEffectRun = true;
   effect(() => {
     if (pendingError) {
       const err = pendingError.value;
       pendingError = undefined;
       throw err;
     }
-    const nextClient = resolveClient();
-    const resolved = options();
+    const { client: nextClient, options: resolved } = resolvedInput();
     if (resolved.throwOnError) {
       (throwTick ??= signal(0, { equals: false }))();
     }
+
+    const isInitialUnchanged =
+      isFirstEffectRun &&
+      nextClient === activeClient &&
+      resolved === initialInput.options;
+    isFirstEffectRun = false;
 
     untracked(() => {
       if (nextClient !== activeClient) {
@@ -113,7 +125,9 @@ export function useMutation<
         subscribe();
       } else {
         if (!unsub) subscribe();
-        observer.setOptions(resolved);
+        if (!isInitialUnchanged) {
+          observer.setOptions(resolved);
+        }
       }
       currentResult = formatResult(observer.getCurrentResult());
       controller.update(currentResult);

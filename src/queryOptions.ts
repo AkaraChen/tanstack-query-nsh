@@ -2,11 +2,51 @@ import type {
   DefaultError,
   InitialDataFunction,
   NonUndefinedGuard,
+  OmitKeyof,
   QueryKey,
   QueryKeyWithDataTag,
+  SkipToken,
 } from "@tanstack/query-core";
 import type { Accessor } from "nsh";
 import type { QueryOptions } from "./types.js";
+
+export type UndefinedInitialDataQueryOptions<
+  TQueryFnData = unknown,
+  TError = DefaultError,
+  TData = TQueryFnData,
+  TQueryKey extends QueryKey = QueryKey,
+> = QueryOptions<TQueryFnData, TError, TData, TQueryKey> & {
+  initialData?:
+    | undefined
+    | InitialDataFunction<NonUndefinedGuard<TQueryFnData>>
+    | NonUndefinedGuard<TQueryFnData>;
+};
+
+export type UnusedSkipTokenOptions<
+  TQueryFnData = unknown,
+  TError = DefaultError,
+  TData = TQueryFnData,
+  TQueryKey extends QueryKey = QueryKey,
+> = OmitKeyof<
+  QueryOptions<TQueryFnData, TError, TData, TQueryKey>,
+  "queryFn"
+> & {
+  queryFn?: Exclude<
+    QueryOptions<TQueryFnData, TError, TData, TQueryKey>["queryFn"],
+    SkipToken | undefined
+  >;
+};
+
+export type DefinedInitialDataQueryOptions<
+  TQueryFnData = unknown,
+  TError = DefaultError,
+  TData = TQueryFnData,
+  TQueryKey extends QueryKey = QueryKey,
+> = QueryOptions<TQueryFnData, TError, TData, TQueryKey> & {
+  initialData:
+    | NonUndefinedGuard<TQueryFnData>
+    | (() => NonUndefinedGuard<TQueryFnData>);
+};
 
 export type UndefinedInitialDataOptions<
   TQueryFnData = unknown,
@@ -14,12 +54,7 @@ export type UndefinedInitialDataOptions<
   TData = TQueryFnData,
   TQueryKey extends QueryKey = QueryKey,
 > = Accessor<
-  QueryOptions<TQueryFnData, TError, TData, TQueryKey> & {
-    initialData?:
-      | undefined
-      | InitialDataFunction<NonUndefinedGuard<TQueryFnData>>
-      | NonUndefinedGuard<TQueryFnData>;
-  }
+  UndefinedInitialDataQueryOptions<TQueryFnData, TError, TData, TQueryKey>
 >;
 
 export type DefinedInitialDataOptions<
@@ -28,11 +63,7 @@ export type DefinedInitialDataOptions<
   TData = TQueryFnData,
   TQueryKey extends QueryKey = QueryKey,
 > = Accessor<
-  QueryOptions<TQueryFnData, TError, TData, TQueryKey> & {
-    initialData:
-      | NonUndefinedGuard<TQueryFnData>
-      | (() => NonUndefinedGuard<TQueryFnData>);
-  }
+  DefinedInitialDataQueryOptions<TQueryFnData, TError, TData, TQueryKey>
 >;
 
 export function queryOptions<
@@ -41,12 +72,13 @@ export function queryOptions<
   TData = TQueryFnData,
   TQueryKey extends QueryKey = QueryKey,
 >(
-  options: ReturnType<
-    DefinedInitialDataOptions<TQueryFnData, TError, TData, TQueryKey>
+  options: DefinedInitialDataQueryOptions<
+    TQueryFnData,
+    TError,
+    TData,
+    TQueryKey
   >,
-): ReturnType<
-  DefinedInitialDataOptions<TQueryFnData, TError, TData, TQueryKey>
-> &
+): DefinedInitialDataQueryOptions<TQueryFnData, TError, TData, TQueryKey> &
   QueryKeyWithDataTag<TQueryKey, TQueryFnData, TError>;
 
 export function queryOptions<
@@ -55,12 +87,23 @@ export function queryOptions<
   TData = TQueryFnData,
   TQueryKey extends QueryKey = QueryKey,
 >(
-  options: ReturnType<
-    UndefinedInitialDataOptions<TQueryFnData, TError, TData, TQueryKey>
+  options: UnusedSkipTokenOptions<TQueryFnData, TError, TData, TQueryKey>,
+): UnusedSkipTokenOptions<TQueryFnData, TError, TData, TQueryKey> &
+  QueryKeyWithDataTag<TQueryKey, TQueryFnData, TError>;
+
+export function queryOptions<
+  TQueryFnData = unknown,
+  TError = DefaultError,
+  TData = TQueryFnData,
+  TQueryKey extends QueryKey = QueryKey,
+>(
+  options: UndefinedInitialDataQueryOptions<
+    TQueryFnData,
+    TError,
+    TData,
+    TQueryKey
   >,
-): ReturnType<
-  UndefinedInitialDataOptions<TQueryFnData, TError, TData, TQueryKey>
-> &
+): UndefinedInitialDataQueryOptions<TQueryFnData, TError, TData, TQueryKey> &
   QueryKeyWithDataTag<TQueryKey, TQueryFnData, TError>;
 
 export function queryOptions(options: unknown) {

@@ -38,18 +38,18 @@
 
 ## 上游 `@tanstack/solid-query` v5 与 `tanstack-query-nsh` 特性对照
 
-`tanstack-query-nsh` 与 `@tanstack/solid-query` v5 的函数式选项输入（`() => options`、可选 `() => queryClient`）、Hooks 命名（`use*` 与 `create*` 别名）、选项工厂（`queryOptions`、`infiniteQueryOptions`、`mutationOptions`）、缓存状态 Hooks（`useIsFetching`、`useIsMutating`、`useMutationState`）、`QueryClientProvider` / `IsRestoringProvider` 及 `@tanstack/query-core` 重导出保持一致，并针对 `nsh` 0.8.0 做了如下明确适配：
+`tanstack-query-nsh` 与 `@tanstack/solid-query` v5 的函数式选项输入（`() => options`、可选 `() => queryClient`）、Hooks 命名（`use*` 与 `create*` 别名）、选项工厂（`queryOptions`、`infiniteQueryOptions`、`mutationOptions`）、缓存状态 Hooks（`useIsFetching`、`useIsMutating`、`useMutationState`）、`QueryClientProvider` / `IsRestoringProvider` 及 `@tanstack/query-core` 重导出保持一致，并针对 `nsh`（0.8 及以上，同时兼容具备基础原语的更低版本）做了如下明确适配：
 
-| 特性维度 | 上游 `@tanstack/solid-query` v5 | `tanstack-query-nsh` (`nsh` 0.8.0) | 状态与说明 |
+| 特性维度 | 上游 `@tanstack/solid-query` v5 | `tanstack-query-nsh` (`nsh` 0.8+) | 状态与说明 |
 | --- | --- | --- | --- |
 | 条件渲染 | `<Show>`（来自 `solid-js`） | `<If when={...} else={...}>{(val) => ...}</If>` | **已支持**（`nsh` 编译器全局组件，定义于 `globals.d.ts`，可将 `val` 收窄为 `() => NonNullable<T>`）；无 `<Show>` |
 | 列表渲染 | `<For>` / `<Index>`（来自 `solid-js`） | `<Each of={...}>`（全局）或 `<List each={...}>`（来自 `"nsh"`） | **已支持**（`Each` 为全局编译器组件；`<List>` 为 `"nsh"` 导出的原生虚拟列表） |
 | 错误边界 | `<ErrorBoundary>` + `throwOnError` | `<ErrorBoundary fallback={(err, reset) => ...}>` + `throwOnError` | **已支持**（由 `"nsh"` 导出，可捕获组件体、绑定、effect 与监听器内同步抛出的异常） |
 | 查询结果访问 | `createStore` `Proxy` getter（`q.data`、`q.isPending`） | 可调用 `Accessor`：`q()` / `q.data()`、`q.isPending()`、`q.error()` 等 | **刻意适配**：`nsh` 无 `solid-js/store`（`obj.prop` 为静态读取）；对齐 `nsh` 原生 `resource()`，支持安全解构，并通过 `observer.trackProp` 惰性分配信号 |
 | `useQueries` 返回值 | 响应式数组 `Proxy`（`queries[0].data`）或 `combine` 对象 | `Accessor<TCombinedResult>`（`queries()[0]()`、`queries()[0].isPending()`、`combined().sum`） | **刻意适配**：无整数组 `Proxy`；每个槽位保持稳定函数引用与独立信号隔离 |
-| `<Suspense>` 与 `suspense` 选项 | Solid `<Suspense>` + 已废弃的 `suspense?: boolean` | 不支持；请使用 `<If when={q()} else={<Skeleton />}>` | **`nsh` 0.8.0 中不存在**：`.nsh/types` 中无 `Suspense` 声明；加载态请用 `<If>`，错误态请用 `<ErrorBoundary>` |
-| `<Switch>` / `<Match>` | `<Switch><Match when={...}>`（来自 `solid-js`） | 不支持；请嵌套 `<If>` 或使用条件 JSX 表达式 | **`nsh` 0.8.0 中不存在**：`.nsh/types` 中无 `Switch` / `Match` 声明 |
-| `reconcile` 选项 | Solid store `reconcile` 字符串/函数选项 | 原生 `@tanstack/query-core` `structuralSharing` | **`nsh` 0.8.0 中不存在**：无 `solid-js/store`；`query-core` 的结构共享会保留未变对象引用，同时按字段 `Object.is` 跳过无效更新 |
+| `<Suspense>` 与 `suspense` 选项 | Solid `<Suspense>` + 已废弃的 `suspense?: boolean` | 不支持；请使用 `<If when={q()} else={<Skeleton />}>` | **`nsh` 中不存在**：`.nsh/types` 中无 `Suspense` 声明；加载态请用 `<If>`，错误态请用 `<ErrorBoundary>` |
+| `<Switch>` / `<Match>` | `<Switch><Match when={...}>`（来自 `solid-js`） | 不支持；请嵌套 `<If>` 或使用条件 JSX 表达式 | **`nsh` 中不存在**：`.nsh/types` 中无 `Switch` / `Match` 声明 |
+| `reconcile` 选项 | Solid store `reconcile` 字符串/函数选项 | 原生 `@tanstack/query-core` `structuralSharing` | **`nsh` 中不存在**：无 `solid-js/store`；`query-core` 的结构共享会保留未变对象引用，同时按字段 `Object.is` 跳过无效更新 |
 | `deferStream` 选项 | Solid SSR 流式传输刷新控制 | 不适用（已省略） | **`nsh` 中不存在**：`nsh` 面向客户端 Web 与 LLRT 原生运行时 |
 | 原生 LLRT 运行时 | 常规浏览器 `typeof window` 检测 | `installQueryRuntime()` 设置 `setIsServer(() => false)`、`batch`、`lifecycle()`、`network()` | **针对 `nsh` 适配**：确保 `typeof window === "undefined"` 时 `staleTime`、`gcTime`、聚焦和网络重连依然生效 |
 

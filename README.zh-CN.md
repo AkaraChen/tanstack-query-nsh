@@ -9,7 +9,7 @@
 <p align="center">
   <a href="https://www.npmjs.com/package/tanstack-query-nsh"><img alt="npm version" src="https://img.shields.io/npm/v/tanstack-query-nsh?style=flat-square&color=D94F30&labelColor=24292F" /></a>
   <a href="https://github.com/AkaraChen/tanstack-query-nsh/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/AkaraChen/tanstack-query-nsh/ci.yml?style=flat-square&label=CI&labelColor=24292F" /></a>
-  <a href="https://nsh.dev"><img alt="nsh 0.8.0+" src="https://img.shields.io/static/v1?label=nsh&message=0.8.0%2B&color=57606A&labelColor=24292F&style=flat-square" /></a>
+  <a href="https://nsh.dev"><img alt="nsh 0.8+" src="https://img.shields.io/static/v1?label=nsh&message=0.8%2B&color=57606A&labelColor=24292F&style=flat-square" /></a>
   <img alt="TypeScript ESM" src="https://img.shields.io/badge/TypeScript-ESM-3178C6?style=flat-square&labelColor=24292F" />
   <a href="./LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-57606A?style=flat-square&labelColor=24292F" /></a>
 </p>
@@ -126,6 +126,8 @@ bun add tanstack-query-nsh   # 或: npm install tanstack-query-nsh
 
 > [!IMPORTANT]
 > **切勿从 npm 安装无关的同名 `nsh` 包**（不要执行 `bun add nsh` 或 `npm install nsh`）。Native Shell 的 `"nsh"` 模块由 `nsh` CLI 与 `.nsh/types` 提供。
+>
+> **版本兼容性：** 支持 **nsh 0.8 及以上版本**；由于仅依赖基础原语（`signal`、`effect`、`batch`、`cleanup`、`createContext` / `useContext`、`lifecycle`、`network`），更低版本通常也可以直接兼容。
 
 **`nsh` 三条核心规则：** (1) 组件函数体只在挂载时执行一次——始终用 `<If>`、`<Each>`、`<List>` 在 JSX 内分支，切勿早退返回。(2) 读信号用 `()`，写信号用 `.set()` / `.update()`。(3) 接口可能返回 `0`、`""`、`false`、`null` 等假值时，用 `<If when={query.isSuccess()}>` 守卫。
 

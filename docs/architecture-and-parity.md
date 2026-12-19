@@ -38,18 +38,18 @@ On module import, `installQueryRuntime()` idempotently bridges `nsh`'s reactive 
 
 ## Upstream `@tanstack/solid-query` v5 vs `tanstack-query-nsh` Parity
 
-`tanstack-query-nsh` aligns with `@tanstack/solid-query` v5's reactive thunk inputs (`() => options`, optional `() => queryClient`), hook names (`use*` and `create*` aliases), option factories (`queryOptions`, `infiniteQueryOptions`, `mutationOptions`), cache hooks (`useIsFetching`, `useIsMutating`, `useMutationState`), `QueryClientProvider` / `IsRestoringProvider`, and `@tanstack/query-core` re-exports—with the following explicit adaptations for `nsh` 0.8.0:
+`tanstack-query-nsh` aligns with `@tanstack/solid-query` v5's reactive thunk inputs (`() => options`, optional `() => queryClient`), hook names (`use*` and `create*` aliases), option factories (`queryOptions`, `infiniteQueryOptions`, `mutationOptions`), cache hooks (`useIsFetching`, `useIsMutating`, `useMutationState`), `QueryClientProvider` / `IsRestoringProvider`, and `@tanstack/query-core` re-exports—with the following explicit adaptations for `nsh` (0.8+ and compatible earlier versions):
 
-| Surface | Upstream `@tanstack/solid-query` v5 | `tanstack-query-nsh` (`nsh` 0.8.0) | Status & Reason |
+| Surface | Upstream `@tanstack/solid-query` v5 | `tanstack-query-nsh` (`nsh` 0.8+) | Status & Reason |
 | --- | --- | --- | --- |
 | Conditional rendering | `<Show>` (from `solid-js`) | `<If when={...} else={...}>{(val) => ...}</If>` | **Present** (`nsh` compiler global in `globals.d.ts`, narrows `val` to `() => NonNullable<T>`); `<Show>` is **absent** |
 | List rendering | `<For>` / `<Index>` (from `solid-js`) | `<Each of={...}>` (global) or `<List each={...}>` (from `"nsh"`) | **Present** (`Each` compiler global; `<List>` native virtualized list exported by `"nsh"`) |
 | Error boundaries | `<ErrorBoundary>` + `throwOnError` | `<ErrorBoundary fallback={(err, reset) => ...}>` + `throwOnError` | **Present** (exported by `"nsh"`, catches synchronous errors inside component bodies, bindings, effects, and listeners) |
 | Query result access | `createStore` `Proxy` getters (`q.data`, `q.isPending`) | Callable `Accessor` `q()` / `q.data()`, `q.isPending()`, `q.error()`, ... | **Intentional divergence**: `nsh` has no `solid-js/store` (`obj.prop` is static); matches `nsh`'s `resource()`, preserves reactive destructuring, and allocates signals lazily via `observer.trackProp` |
 | `useQueries` return | Reactive `Array` `Proxy` (`queries[0].data`) or combined object | `Accessor<TCombinedResult>` (`queries()[0]()`, `queries()[0].isPending()`, `combined().sum`) | **Intentional divergence**: no whole-array `Proxy`; each slot retains stable function identity and per-slot signal isolation |
-| `<Suspense>` & `suspense` option | Solid `<Suspense>` + deprecated `suspense?: boolean` | Not supported; use `<If when={q()} else={<Skeleton />}>` | **Absent in `nsh` 0.8.0**: zero declarations of `Suspense` in `.nsh/types`; use `<If>` for loading states and `<ErrorBoundary>` for errors |
-| `<Switch>` / `<Match>` | `<Switch><Match when={...}>` (from `solid-js`) | Not supported; nest `<If>` / conditional JSX expressions | **Absent in `nsh` 0.8.0**: zero declarations of `Switch` / `Match` in `.nsh/types` |
-| `reconcile` option | Solid store `reconcile` string/fn option | Native `@tanstack/query-core` `structuralSharing` | **Absent in `nsh` 0.8.0**: no `solid-js/store`; `query-core`'s structural sharing preserves references while per-signal `Object.is` skips unchanged field updates |
+| `<Suspense>` & `suspense` option | Solid `<Suspense>` + deprecated `suspense?: boolean` | Not supported; use `<If when={q()} else={<Skeleton />}>` | **Absent in `nsh`**: zero declarations of `Suspense` in `.nsh/types`; use `<If>` for loading states and `<ErrorBoundary>` for errors |
+| `<Switch>` / `<Match>` | `<Switch><Match when={...}>` (from `solid-js`) | Not supported; nest `<If>` / conditional JSX expressions | **Absent in `nsh`**: zero declarations of `Switch` / `Match` in `.nsh/types` |
+| `reconcile` option | Solid store `reconcile` string/fn option | Native `@tanstack/query-core` `structuralSharing` | **Absent in `nsh`**: no `solid-js/store`; `query-core`'s structural sharing preserves references while per-signal `Object.is` skips unchanged field updates |
 | `deferStream` option | Solid SSR streaming flush control | Not applicable (omitted) | **Absent in `nsh`**: `nsh` targets client Web and LLRT native runtimes |
 | Native LLRT runtime | Standard browser `typeof window` check | `installQueryRuntime()` sets `setIsServer(() => false)`, `batch`, `lifecycle()`, `network()` | **Adapted for `nsh`**: keeps `staleTime`, `gcTime`, focus, and online transitions active when `typeof window === "undefined"` |
 

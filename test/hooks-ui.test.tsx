@@ -5,7 +5,7 @@ const fixture = "./fixtures/query-ui.tsx";
 test("useQuery deduplicates sibling observers, honors staleTime, keeps previous data, and switches clients", async () => {
   const app = await open(fixture, {
     width: 900,
-    height: 700,
+    height: 900,
     clock: { time: 1000 },
   });
 
@@ -13,6 +13,9 @@ test("useQuery deduplicates sibling observers, honors staleTime, keeps previous 
   expect(app.shows("text:q2:val:first")).toBe(true);
   expect(app.shows("text:hasClient:true")).toBe(true);
   expect(app.shows("text:itemFetches:1")).toBe(true);
+  expect(app.shows("text:childMounts:1")).toBe(true);
+  expect(app.shows("text:activeClientTag:primary")).toBe(true);
+  expect(app.shows("text:evalCounts:1,1,1,1")).toBe(true);
 
   // Within staleTime (10s): third observer hits cache with 0 extra fetches.
   await app.wait(3000);
@@ -30,15 +33,17 @@ test("useQuery deduplicates sibling observers, honors staleTime, keeps previous 
   await app.waitFor("text:q1:val:second");
   expect(app.shows("text:q1Placeholder:false")).toBe(true);
 
-  // Switching QueryClient via reactive QueryClientProvider triggers fresh fetch on new client.
+  // Switching QueryClient via reactive QueryClientProvider triggers fresh fetch on new client without remounting descendants.
   await app.press("text:Switch client");
   await app.waitFor("text:itemFetches:3");
+  expect(app.shows("text:activeClientTag:secondary")).toBe(true);
+  expect(app.shows("text:childMounts:1")).toBe(true);
 });
 
 test("useInfiniteQuery, useQueries, useMutation, useMutationState, ErrorBoundary, and IsRestoringProvider work end-to-end", async () => {
   const app = await open(fixture, {
     width: 900,
-    height: 700,
+    height: 900,
     clock: { time: 1000 },
   });
 

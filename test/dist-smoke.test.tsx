@@ -5,6 +5,8 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 test("dist/index.js exports the full public API surface and installs nsh runtime", () => {
   const ownFunctionExports = [
+    "bindFocusSource",
+    "bindOnlineSource",
     "installQueryRuntime",
     "createBaseQuery",
     "useBaseQuery",
@@ -14,6 +16,7 @@ test("dist/index.js exports the full public API surface and installs nsh runtime
     "QueryClientContext",
     "QueryClientProvider",
     "useQueryClient",
+    "useQueryClientAccessor",
     "useIsFetching",
     "createIsFetching",
     "useInfiniteQuery",
@@ -69,6 +72,13 @@ test("dist/index.js exports the full public API surface and installs nsh runtime
   expect(typeof distPkg.notifyManager).toBe("object");
   expect(typeof distPkg.onlineManager).toBe("object");
   expect(distPkg.environmentManager.isServer()).toBe(false);
+
+  const disposeOnline = distPkg.bindOnlineSource(() => false);
+  const disposeFocus = distPkg.bindFocusSource(() => false);
+  expect(typeof disposeOnline).toBe("function");
+  expect(typeof disposeFocus).toBe("function");
+  disposeOnline();
+  disposeFocus();
 });
 
 test("dist/index.js mounts a query against a real QueryClient and renders data in UI", async () => {

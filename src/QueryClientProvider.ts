@@ -22,13 +22,22 @@ export const useQueryClient = (queryClient?: QueryClient): QueryClient => {
   return client();
 };
 
-export const useQueryClientResolver = (
-  queryClient?: Accessor<QueryClient | undefined>,
+/**
+ * Returns a reactive `Accessor<QueryClient>` reading the nearest `QueryClientProvider`
+ * or an explicit `QueryClient` / `Accessor<QueryClient>` override.
+ */
+export const useQueryClientAccessor = (
+  queryClient?: QueryClient | Accessor<QueryClient | undefined>,
 ): Accessor<QueryClient> => {
   const contextClient = QueryClientContext();
 
+  if (!queryClient && !contextClient) {
+    throw new Error(queryClientContextError);
+  }
+
   return () => {
-    const resolvedClient = queryClient?.();
+    const resolvedClient =
+      typeof queryClient === "function" ? queryClient() : queryClient;
     if (resolvedClient) {
       return resolvedClient;
     }
@@ -39,8 +48,10 @@ export const useQueryClientResolver = (
   };
 };
 
+export const useQueryClientResolver = useQueryClientAccessor;
+
 export type QueryClientProviderProps = {
-  client: QueryClient;
+  client: QueryClient | Accessor<QueryClient>;
   children?: JSX.Element;
 };
 
@@ -48,16 +59,21 @@ export type QueryClientProviderProps = {
 export const QueryClientProvider = (
   props: QueryClientProviderProps,
 ): JSX.Element => {
+  const resolveClient: Accessor<QueryClient> = () => {
+    const raw = props.client;
+    return typeof raw === "function" ? raw() : raw;
+  };
+
   let mountedClient: QueryClient | undefined;
   effect(() => {
-    const client = props.client;
+    const nextClient = resolveClient();
     untracked(() => {
-      if (mountedClient && mountedClient !== client) {
-        mountedClient.unmount();
-      }
-      if (mountedClient !== client) {
-        client.mount();
-        mountedClient = client;
+      if (mountedClient !== nextClient) {
+        const prevClient = mountedClient;
+        // Mount next before unmounting previous so manager listener refcounts do not dip to 0.
+        nextClient.mount();
+        mountedClient = nextClient;
+        prevClient?.unmount();
       }
     });
   });
@@ -69,7 +85,7 @@ export const QueryClientProvider = (
 
   return untracked(() =>
     QueryClientContext.Provider({
-      value: () => props.client,
+      value: resolveClient,
       get children() {
         return props.children;
       },

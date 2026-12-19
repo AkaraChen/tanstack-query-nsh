@@ -42,7 +42,11 @@ export type {
   DefinedUseQueryResult as DefinedCreateQueryResult,
 } from "./types.js";
 
-export { installQueryRuntime } from "./runtime.js";
+export {
+  bindFocusSource,
+  bindOnlineSource,
+  installQueryRuntime,
+} from "./runtime.js";
 
 export { createBaseQuery, createBaseQuery as useBaseQuery } from "./createBaseQuery.js";
 export { useQuery } from "./useQuery.js";
@@ -57,6 +61,7 @@ export {
   QueryClientContext,
   QueryClientProvider,
   useQueryClient,
+  useQueryClientAccessor,
 } from "./QueryClientProvider.js";
 export type { QueryClientProviderProps } from "./QueryClientProvider.js";
 

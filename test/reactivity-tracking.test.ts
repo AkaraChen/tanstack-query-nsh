@@ -2,12 +2,14 @@ import {
   QueryClient,
   keepPreviousData,
   skipToken,
+  useInfiniteQuery,
   useIsFetching,
   useIsMutating,
   useMutation,
   useMutationState,
   useQueries,
   useQuery,
+  useQueryClientAccessor,
 } from "../src/index";
 import { effect, signal } from "nsh";
 import { expect, test } from "nsh/test";
@@ -377,4 +379,218 @@ test("useQueries isolates per-slot updates and supports combine, while cache hoo
   } finally {
     client.clear();
   }
+});
+
+test("useQuery, useInfiniteQuery, useMutation, and useQueries evaluate options() once on mount", async () => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+
+  const qKey = signal(1);
+  const infKey = signal(1);
+  const mutTag = signal("a");
+  const listKey = signal(1);
+  const combKey = signal(1);
+
+  let qEvals = 0;
+  let infEvals = 0;
+  let mutEvals = 0;
+  let listEvals = 0;
+  let combEvals = 0;
+
+  useQuery(
+    () => {
+      qEvals += 1;
+      return {
+        queryKey: ["single-eval", "q", qKey()],
+        queryFn: async () => "ok",
+      };
+    },
+    () => client,
+  );
+
+  useInfiniteQuery(
+    () => {
+      infEvals += 1;
+      return {
+        queryKey: ["single-eval", "inf", infKey()],
+        queryFn: async ({ pageParam }: { pageParam: number }) => ({ pageParam }),
+        initialPageParam: 0,
+        getNextPageParam: () => null,
+      };
+    },
+    () => client,
+  );
+
+  useMutation(
+    () => {
+      mutEvals += 1;
+      return {
+        mutationKey: ["single-eval", "mut", mutTag()],
+        mutationFn: async () => "ok",
+      };
+    },
+    () => client,
+  );
+
+  useQueries(
+    () => {
+      listEvals += 1;
+      return {
+        queries: [
+          {
+            queryKey: ["single-eval", "list", listKey()],
+            queryFn: async () => 1,
+          },
+        ],
+      };
+    },
+    () => client,
+  );
+
+  useQueries(
+    () => {
+      combEvals += 1;
+      return {
+        queries: [
+          {
+            queryKey: ["single-eval", "comb", combKey()],
+            queryFn: async () => 2,
+          },
+        ],
+        combine: (results) => results[0]() ?? 0,
+      };
+    },
+    () => client,
+  );
+
+  try {
+    expect(qEvals).toBe(1);
+    expect(infEvals).toBe(1);
+    expect(mutEvals).toBe(1);
+    expect(listEvals).toBe(1);
+    expect(combEvals).toBe(1);
+
+    qKey.set(2);
+    infKey.set(2);
+    mutTag.set("b");
+    listKey.set(2);
+    combKey.set(2);
+
+    expect(qEvals).toBe(2);
+    expect(infEvals).toBe(2);
+    expect(mutEvals).toBe(2);
+    expect(listEvals).toBe(2);
+    expect(combEvals).toBe(2);
+  } finally {
+    await sleep(10);
+    client.clear();
+  }
+});
+
+test("useQueries tracks external nsh signals read inside combine() with structural sharing", async () => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+
+  const multiplier = signal(2);
+  const includeBonus = signal(false);
+  const bonus = signal(100);
+  const caseInsensitiveTag = signal("alpha");
+
+  let optionsEvals = 0;
+  let fetches = 0;
+
+  const combined = useQueries(
+    () => {
+      optionsEvals += 1;
+      return {
+        queries: [
+          {
+            queryKey: ["combine-ext", 0],
+            queryFn: async () => {
+              fetches += 1;
+              return 10;
+            },
+          },
+          {
+            queryKey: ["combine-ext", 1],
+            queryFn: async () => {
+              fetches += 1;
+              return 5;
+            },
+          },
+        ],
+        combine: (results) => {
+          const base = results.reduce((sum, r) => sum + (r() ?? 0), 0);
+          const extra = includeBonus() ? bonus() : 0;
+          return {
+            score: base * multiplier() + extra,
+            tag: caseInsensitiveTag().toUpperCase(),
+          };
+        },
+      };
+    },
+    () => client,
+  );
+
+  try {
+    await sleep(25);
+    expect(optionsEvals).toBe(1);
+    expect(fetches).toBe(2);
+
+    const seen: Array<{ score: number; tag: string }> = [];
+    effect(() => {
+      seen.push(combined());
+    });
+
+    expect(seen).toEqual([{ score: 30, tag: "ALPHA" }]);
+
+    multiplier.set(3);
+    expect(combined()).toEqual({ score: 45, tag: "ALPHA" });
+    expect(seen.length).toBe(2);
+
+    includeBonus.set(true);
+    expect(combined()).toEqual({ score: 145, tag: "ALPHA" });
+    expect(seen.length).toBe(3);
+
+    bonus.set(250);
+    expect(combined()).toEqual({ score: 295, tag: "ALPHA" });
+    expect(seen.length).toBe(4);
+
+    // Same normalized output preserves reference via replaceEqualDeep and skips downstream effect.
+    const refBefore = combined();
+    caseInsensitiveTag.set("ALPHA");
+    expect(combined()).toBe(refBefore);
+    expect(seen.length).toBe(4);
+
+    // Updating query options or refetching was never triggered by combine-only signals.
+    expect(optionsEvals).toBe(1);
+    expect(fetches).toBe(2);
+  } finally {
+    client.clear();
+  }
+});
+
+test("useQueryClientAccessor throws without provider and resolves explicit client or accessor", () => {
+  expect(() => useQueryClientAccessor()).toThrow(
+    "No QueryClient set, use QueryClientProvider to set one",
+  );
+
+  const clientA = new QueryClient();
+  const clientB = new QueryClient();
+  const active = signal(clientA);
+
+  const direct = useQueryClientAccessor(clientA);
+  expect(direct()).toBe(clientA);
+
+  const reactive = useQueryClientAccessor(active);
+  const seen: QueryClient[] = [];
+  effect(() => {
+    seen.push(reactive());
+  });
+  expect(seen).toEqual([clientA]);
+
+  active.set(clientB);
+  expect(seen).toEqual([clientA, clientB]);
 });

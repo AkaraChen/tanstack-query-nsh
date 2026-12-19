@@ -5,6 +5,7 @@ import {
   queryOptions,
   useQuery,
   useQueryClient,
+  useQueryClientAccessor,
 } from "../../dist/index.js";
 
 interface DistItem {
@@ -32,6 +33,7 @@ const distPostOptions = (id: number) =>
 
 function DistConsumer(props: { id: () => number }) {
   const resolvedClient = useQueryClient();
+  const clientAccessor = useQueryClientAccessor();
   const item = useQuery(() => distPostOptions(props.id()));
 
   return (
@@ -39,7 +41,13 @@ function DistConsumer(props: { id: () => number }) {
       {(data) => (
         <View>
           <Text>dist:{data().label}</Text>
-          <Text>distClientOk:{String(resolvedClient === queryClient)}</Text>
+          <Text>
+            distClientOk:
+            {String(
+              resolvedClient === queryClient &&
+                clientAccessor() === queryClient,
+            )}
+          </Text>
         </View>
       )}
     </If>
@@ -48,9 +56,10 @@ function DistConsumer(props: { id: () => number }) {
 
 export default function DistSmokeApp() {
   const id = signal(1);
+  const clientSignal = signal(queryClient);
 
   return (
-    <QueryClientProvider client={queryClient}>
+    <QueryClientProvider client={clientSignal}>
       <View>
         <DistConsumer id={id} />
         <Text onPress={() => id.update((n) => n + 1)}>Next dist item</Text>
